@@ -133,7 +133,7 @@ header button { white-space: nowrap; }
 body { background: radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--t3) 70%, transparent) 0, transparent 40%),
   radial-gradient(circle at 100% 30%, color-mix(in srgb, var(--t4) 60%, transparent) 0, transparent 35%), var(--bg); background-attachment: fixed; }
 h1 { font-weight: 800; }
-h1::before { content: "🩸 "; }
+h1::before { content: "🫀 "; }
 .card { border-radius: 16px; box-shadow: 0 2px 8px rgba(120, 80, 60, .06); }
 button, .button { border-radius: 12px; }
 button.primary { box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 35%, transparent); font-weight: 600; }

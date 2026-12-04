@@ -236,7 +236,7 @@ function showDashboard(s) {
       <p class="muted small">The timer applies in quiz mode only.</p>
     </div>
     <div class="card search">
-      <input id="q" type="search" placeholder="Search questions, e.g. 'ferritin'">
+      <input id="q" type="search" placeholder="Search questions, e.g. 'troponin'">
       <div id="results"></div>
     </div>
     <h3>Quick study decks</h3>
