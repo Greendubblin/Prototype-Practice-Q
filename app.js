@@ -240,6 +240,7 @@ function showDashboard(s) {
     </div>
     ${ses ? `<div class="card banner"><div><strong>Session in progress</strong><div class="muted">${esc(ses.label)} · question ${ses.index + 1} of ${ses.order.length}</div></div>
       <div class="row"><button class="primary" id="resume">Resume</button><button id="dismiss">Dismiss</button></div></div>` : ""}
+    ${mockCard(s)}
     <div class="card">
       <h3>Session settings</h3>
       <div class="seg" id="mode">
@@ -289,6 +290,7 @@ function showDashboard(s) {
   ["#shufQ", "#shufC", "#limit", "#timer", "#examCustom"].forEach((id) => $(id).onchange = readPrefs);
   $("#examTime").onchange = () => { $("#customWrap").hidden = $("#examTime").value !== "custom"; readPrefs(); };
   if ($("#all-subj")) $("#all-subj").onclick = (e) => { e.preventDefault(); location.hash = ""; showHome(); };
+  wireMock(s);
   if (ses) {
     $("#resume").onclick = () => runSession(s);
     $("#dismiss").onclick = () => { S.session = null; save(); showDashboard(s); };
@@ -333,6 +335,7 @@ function newSession(s, list, label, pr) {
     order, choices, answers: {}, locked: {}, timeLeft: {}, index: 0, elapsed: 0, done: false,
     examLimit: (+pr.examTime || 0) * 60,
     settings: pr,
+    mock: !!pr.mock,
   };
   save();
   runSession(s);
@@ -488,6 +491,13 @@ function reallyFinish() {
       if (ses.answers[id] != null) prog(s.id)[id] = { ok: ses.answers[id] === byId(s, id).answer, t: Date.now() };
     });
   }
+  if (ses.mock && !ses.recorded) {
+    const ok = ses.order.filter((id) => ses.answers[id] === byId(s, id).answer).length;
+    const h = (S.mockHistory = S.mockHistory || {})[s.id] = S.mockHistory[s.id] || [];
+    h.unshift({ t: Date.now(), ok, n: ses.order.length, secs: Math.min(ses.elapsed, ses.examLimit || Infinity), limit: ses.examLimit });
+    h.length = Math.min(h.length, 10);
+    ses.recorded = true;
+  }
   ses.done = true; save();
   showResults(s, ses, "all");
 }
@@ -521,9 +531,11 @@ function showResults(s, ses, filter) {
       <div class="row">
         ${missedIds.length ? `<button class="primary" id="retry">Retry missed (${missedIds.length})</button>` : ""}
         <button id="retake">Retake same set</button>
+        ${ses.mock ? `<button id="newmock">New mock exam</button>` : ""}
         <a class="button" href="#${esc(s.id)}">Back to dashboard</a>
       </div>
     </div>
+    ${topicBreakdown(rows)}
     <h3>Review</h3>
     <div class="seg tabs">${["all", "missed", "correct", "flagged"].map((f) => `<button data-f="${f}" class="${f === filter ? "on" : ""}">${f[0].toUpperCase() + f.slice(1)}</button>`).join("")}</div>
     ${shown.length ? "" : `<p class="muted">Nothing here.</p>`}
@@ -544,6 +556,83 @@ function showResults(s, ses, filter) {
   const pr = Object.assign({}, ses.settings, { shufQ: true, limit: "all" });
   if ($("#retry")) $("#retry").onclick = () => newSession(s, missedIds.map((id) => byId(s, id)), "Retry missed", pr);
   $("#retake").onclick = () => newSession(s, ses.order.map((id) => byId(s, id)), ses.label, Object.assign({}, ses.settings, { limit: "all" }));
+  if ($("#newmock")) $("#newmock").onclick = () => startMock(s);
+}
+
+// ---------- mock exam ----------
+// A random mix of questions under exam conditions: quiz mode (graded at the
+// end), one countdown for the whole exam, and a per-topic breakdown after.
+// Scores are kept only in this browser (S.mockHistory), like all other progress.
+const mockPrefs = (s) => {
+  const m = Object.assign({ count: 100, minutes: 60, even: true }, S.mockPrefs);
+  return Object.assign({}, m, { count: Math.min(m.count, s.questions.length) });
+};
+function mockCard(s) {
+  const m = mockPrefs(s), n = s.questions.length;
+  const hist = (S.mockHistory && S.mockHistory[s.id]) || [];
+  const counts = [25, 50, 100, 150, 200].filter((v) => v < n);
+  const times = [15, 30, 45, 60, 90, 120, 180];
+  return `
+    <div class="card mock">
+      <div class="mock-head">
+        <div><h3>📝 Mock exam</h3>
+          <div class="muted small">A random mix of questions under exam conditions. One timer for the whole exam, answers graded at the end.</div></div>
+        <button class="primary" id="mockgo">Start mock exam</button>
+      </div>
+      <div class="row">
+        <label>Questions <select id="mockCount">${counts.map((v) => `<option value="${v}" ${m.count === v ? "selected" : ""}>${v}</option>`).join("")}<option value="${n}" ${m.count === n ? "selected" : ""}>All ${n}</option>${counts.includes(m.count) || m.count === n ? "" : `<option value="${m.count}" selected>${m.count}</option>`}</select></label>
+        <label>Time <select id="mockTime">${times.map((v) => `<option value="${v}" ${m.minutes === v ? "selected" : ""}>${v >= 60 && v % 60 === 0 ? v / 60 + (v === 60 ? " hour" : " hours") : v >= 60 ? Math.floor(v / 60) + " h " + (v % 60) + " min" : v + " min"}</option>`).join("")}${times.includes(m.minutes) ? "" : `<option value="${m.minutes}" selected>${m.minutes} min</option>`}</select></label>
+        <label><input type="checkbox" id="mockEven" ${m.even ? "checked" : ""}> Mix evenly across topics</label>
+      </div>
+      <p class="muted small" id="mockPace">About ${Math.round((m.minutes * 60) / m.count)} seconds per question.</p>
+      ${hist.length ? `<details class="mockhist"><summary>Your past mock exams (${hist.length})</summary>
+        <table>${hist.map((h) => `<tr><td>${new Date(h.t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</td><td><b>${pct(h.ok, h.n)}</b></td><td class="muted">${h.ok} / ${h.n}</td><td class="muted">${fmtLong(h.secs)}</td></tr>`).join("")}</table>
+        <div class="muted small">Saved only in this browser. Nobody else can see them.</div></details>` : ""}
+    </div>`;
+}
+function wireMock(s) {
+  const read = () => {
+    S.mockPrefs = { count: +$("#mockCount").value, minutes: +$("#mockTime").value, even: $("#mockEven").checked };
+    save();
+    $("#mockPace").textContent = `About ${Math.round((S.mockPrefs.minutes * 60) / S.mockPrefs.count)} seconds per question.`;
+  };
+  ["#mockCount", "#mockTime", "#mockEven"].forEach((id) => $(id).onchange = read);
+  $("#mockgo").onclick = () => { read(); startMock(s); };
+}
+function startMock(s) {
+  const m = mockPrefs(s);
+  let picked;
+  const topics = uniq(s.questions.map((q) => q.topic));
+  if (m.even && topics.length > 1) {
+    // Take turns across topics (each topic's questions shuffled), so every
+    // topic gets a fair share; small topics just run out sooner.
+    const pools = shuffle(topics).map((t) => shuffle(s.questions.filter((q) => q.topic === t)));
+    const untagged = shuffle(s.questions.filter((q) => !q.topic));
+    if (untagged.length) pools.push(untagged);
+    picked = [];
+    while (picked.length < m.count && pools.some((p) => p.length)) {
+      for (const p of pools) if (p.length && picked.length < m.count) picked.push(p.pop());
+    }
+  } else {
+    picked = shuffle(s.questions).slice(0, m.count);
+  }
+  newSession(s, picked, "Mock exam", {
+    mode: "quiz", shufQ: true, shufC: false, limit: "all", timer: 0, examTime: m.minutes, mock: true,
+  });
+}
+function topicBreakdown(rows) {
+  const by = {};
+  rows.forEach((r) => { const t = r.q.topic || "Other"; (by[t] = by[t] || { ok: 0, n: 0 }).n++; if (r.ok) by[t].ok++; });
+  const list = Object.entries(by);
+  if (list.length < 2) return "";
+  list.sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n || b[1].n - a[1].n);
+  return `<h3>By topic</h3><div class="card topics">
+    <p class="muted small">Weakest topics first.</p>
+    ${list.map(([t, v]) => {
+      const p = Math.round((v.ok / v.n) * 100);
+      return `<div class="trow"><span class="tname">${esc(t)}</span><span class="tbar"><i class="${p >= 75 ? "hi" : p >= 50 ? "mid" : "lo"}" style="width:${p}%"></i></span><span class="tpct"><b>${p}%</b> <span class="muted">${v.ok}/${v.n}</span></span></div>`;
+    }).join("")}
+  </div>`;
 }
 
 // ---------- keyboard ----------
@@ -577,7 +666,7 @@ function showDataModal() {
   d.id = "modal";
   d.innerHTML = `<div class="card">
     <h3>Your saved data</h3>
-    <p class="muted">Your answers, bookmarks, settings, dark mode, sound setting and any session in progress are saved automatically in this browser only. Export a backup to move them to another device.</p>
+    <p class="muted">Your answers, bookmarks, mock exam scores, settings, dark mode, sound setting and any session in progress are saved automatically in this browser only. Export a backup to move them to another device.</p>
     <div class="row">
       <button id="exp">Export backup</button>
       <label class="button">Import backup<input type="file" id="imp" accept=".json,application/json" hidden></label>
