@@ -215,7 +215,7 @@ function startRain() {
   const step = (now) => {
     if (!document.body.classList.contains("picker") || document.hidden) { rain.raf = 0; return; }
     rain.raf = requestAnimationFrame(step);
-    if (now - rain.last < 70) return; // about 14 frames a second: smooth, light on battery
+    if (now - rain.last < 140) return; // about 7 steps a second: a slow, calm fall
     rain.last = now;
     const { ctx, drops } = rain, cs = getComputedStyle(document.documentElement);
     const dark = document.documentElement.dataset.theme === "dark";
