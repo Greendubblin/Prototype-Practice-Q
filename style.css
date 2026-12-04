@@ -327,3 +327,9 @@ button.more:active { transform: scale(.92); }
 
 /* Inter everywhere: form controls and dialogs don't inherit fonts by default */
 button, input, select, textarea, optgroup, option, label, #popmenu, #modal, dialog { font-family: inherit; }
+
+/* answered-progress bar along the bottom of past exam and topic boxes */
+.deckwrap .deck { position: relative; overflow: hidden; padding-bottom: 16px; }
+.deckbar { position: absolute; left: 14px; right: 14px; bottom: 8px; height: 4px; border-radius: 99px; background: var(--border); overflow: hidden; }
+.deckbar > span { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width .3s ease; }
+.deckwrap .badge { font-variant-numeric: tabular-nums; }

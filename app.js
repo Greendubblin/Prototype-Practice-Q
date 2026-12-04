@@ -252,9 +252,12 @@ function showDashboard(s) {
   const ses = S.session && S.session.subject === s.id && !S.session.done ? S.session : null;
 
   const deck = (key, title, sub, n, list) => {
+    // Past exams and topics show answered / total and a progress bar along the bottom.
+    const done = list ? list.filter((q) => p[q.id]).length : 0;
     const btn = `
     <button class="card deck" data-deck="${esc(key)}" ${n ? "" : "disabled"}>
-      <strong>${esc(title)}</strong>${sub ? `<span class="muted">${esc(sub)}</span>` : ""}<span class="badge">${n}</span>
+      <strong>${esc(title)}</strong>${sub ? `<span class="muted">${esc(sub)}</span>` : ""}<span class="badge">${list ? `${done}/${n}` : n}</span>
+      ${list ? `<span class="deckbar" role="progressbar" aria-label="${done} of ${n} answered" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${done}"><span style="width:${n ? (done / n) * 100 : 0}%"></span></span>` : ""}
     </button>`;
     if (!list) return btn;
     // Past exams and topics get a small ⋮ menu (reset progress), kept apart from the deck to avoid misclicks.
