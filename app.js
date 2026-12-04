@@ -250,16 +250,23 @@ function showDashboard(s) {
   const customExam = !EXAM_TIMES.includes(+pr.examTime);
   const ses = S.session && S.session.subject === s.id && !S.session.done ? S.session : null;
 
-  const deck = (key, title, sub, n) => `
+  const deck = (key, title, sub, n, list) => {
+    const btn = `
     <button class="card deck" data-deck="${esc(key)}" ${n ? "" : "disabled"}>
       <strong>${esc(title)}</strong><span class="muted">${esc(sub)}</span><span class="badge">${n}</span>
     </button>`;
+    if (!list) return btn;
+    // Past exams and topics get a small reset button, shown once something in them is answered.
+    const done = list.filter((q) => p[q.id]).length;
+    return done ? `<div class="deckwrap">${btn}<button class="reset-one" data-reset="${esc(key)}" title="Reset progress for ${esc(title)}" aria-label="Reset progress for ${esc(title)}">↺</button></div>` : btn;
+  };
+  const examQs = (e) => qs.filter((q) => q.exam === e), topicQs = (t) => qs.filter((q) => q.topic === t);
 
   app().innerHTML = `
     <div class="hero">
       <div class="title-row">
         <div><h2 class="big">${esc(s.icon || "")} ${esc(s.title)}</h2><div class="hero-sub">${esc(s.description || "")} · ${qs.length} questions</div></div>
-        <a href="#" class="small switch" id="all-subj" ${SUBJECTS.length > 1 ? "" : "hidden"}>⇄ Switch subject</a>
+        <div class="hero-actions">${answered || (S.mockHistory && (S.mockHistory[s.id] || []).length) ? `<a href="#" class="small switch reset-subj" id="reset-subj" title="Reset progress for this subject">↺ Reset</a>` : ""}<a href="#" class="small switch" id="all-subj" ${SUBJECTS.length > 1 ? "" : "hidden"}>⇄ Switch subject</a></div>
       </div>
       <div class="stats">
         <div class="stat"><span>Answered</span><b>${answered} / ${qs.length}</b></div>
@@ -303,10 +310,10 @@ function showDashboard(s) {
     </div>
     ${exams.length ? `<h3>Past exams</h3>${examGroups(exams).map((g) => g.name
       ? `<details class="examgroup"><summary><span>${esc(g.name)}</span><span class="muted small">${g.items.length} exam${g.items.length === 1 ? "" : "s"} · ${g.items.reduce((n, it) => n + qs.filter((q) => q.exam === it.exam).length, 0)} questions</span></summary>
-          <div class="decks">${g.items.map((it) => deck("exam:" + it.exam, it.label, g.name, qs.filter((q) => q.exam === it.exam).length)).join("")}</div></details>`
-      : `<div class="decks">${g.items.map((it) => deck("exam:" + it.exam, it.label, "Past exam", qs.filter((q) => q.exam === it.exam).length)).join("")}</div>`).join("")}` : ""}
+          <div class="decks">${g.items.map((it) => deck("exam:" + it.exam, it.label, g.name, examQs(it.exam).length, examQs(it.exam))).join("")}</div></details>`
+      : `<div class="decks">${g.items.map((it) => deck("exam:" + it.exam, it.label, "Past exam", examQs(it.exam).length, examQs(it.exam))).join("")}</div>`).join("")}` : ""}
     ${topics.length ? `<h3>Study by topic</h3><details class="examgroup"><summary><span>Topics</span><span class="muted small">${topics.length} topic${topics.length === 1 ? "" : "s"} · ${qs.filter((q) => q.topic).length} questions</span></summary>
-      <div class="decks">${topics.map((t) => deck("topic:" + t, t, "Topic drill", qs.filter((q) => q.topic === t).length)).join("")}</div></details>` : ""}
+      <div class="decks">${topics.map((t) => deck("topic:" + t, t, "Topic drill", topicQs(t).length, topicQs(t))).join("")}</div></details>` : ""}
   `;
 
   const readPrefs = () => {
@@ -338,6 +345,14 @@ function showDashboard(s) {
     const [kind, val] = [key.slice(0, key.indexOf(":")), key.slice(key.indexOf(":") + 1)];
     return [qs.filter((q) => q[kind] === val), (kind === "exam" ? "Exam " : "") + val];
   };
+  // Exam and topic names for the reset confirmation, e.g. "Quiz 2 · 2025".
+  const names = {};
+  examGroups(exams).forEach((g) => g.items.forEach((it) => names["exam:" + it.exam] = g.name ? `${g.name} · ${it.label}` : it.label));
+  app().querySelectorAll(".reset-one").forEach((b) => b.onclick = () => {
+    const key = b.dataset.reset, [list] = pick(key), kind = key.startsWith("exam:") ? "past exam" : "topic";
+    confirmReset(s, `${names[key] || key.slice(key.indexOf(":") + 1)}`, kind, list, false);
+  });
+  if ($("#reset-subj")) $("#reset-subj").onclick = (e) => { e.preventDefault(); confirmReset(s, s.title, "subject", qs, true); };
   app().querySelectorAll(".deck").forEach((b) => b.onclick = () => {
     const [list, label] = pick(b.dataset.deck);
     newSession(s, list, label, readPrefs());
@@ -690,6 +705,36 @@ function openLightbox(src) {
   d.innerHTML = `<img src="${esc(src)}" alt="Enlarged figure"><span class="muted">Click or press Esc to close</span>`;
   d.onclick = () => d.remove();
   document.body.append(d);
+}
+
+// ---------- reset progress for a subject, a past exam or a topic ----------
+// Clears the saved answers (and so the stats and weak spots) for just those
+// questions. Bookmarks are always kept. A whole-subject reset also clears that
+// subject's mock exam scores and any unfinished session in it.
+function confirmReset(s, name, kind, list, whole) {
+  const p = prog(s.id), answered = list.filter((q) => p[q.id]).length;
+  const mocks = whole && S.mockHistory ? (S.mockHistory[s.id] || []).length : 0;
+  const d = document.createElement("div");
+  d.id = "modal";
+  d.innerHTML = `<div class="card">
+    <h3>Reset progress?</h3>
+    <p>This clears your answers for the <b>${esc(kind)} "${esc(name)}"</b>${whole ? "" : ` in ${esc(s.title)}`}: ${answered} answered question${answered === 1 ? "" : "s"} out of ${list.length}${mocks ? `, plus ${mocks} past mock exam score${mocks === 1 ? "" : "s"}` : ""}. Accuracy and weak spots update to match.</p>
+    <p class="muted small">Your bookmarks are kept.${whole ? " Any unfinished session in this subject is closed." : ""} This can't be undone, unless you exported a backup first.</p>
+    <div class="row"><button id="yes" class="danger">Yes, reset</button><button id="no">Cancel</button></div>
+  </div>`;
+  document.body.append(d);
+  const close = () => d.remove();
+  d.onclick = (e) => { if (e.target === d) close(); };
+  $("#no").onclick = close;
+  $("#yes").onclick = () => {
+    list.forEach((q) => delete p[q.id]);
+    if (whole) {
+      if (S.mockHistory) delete S.mockHistory[s.id];
+      if (S.session && S.session.subject === s.id) S.session = null;
+    }
+    save(); close(); showDashboard(s);
+  };
+  $("#no").focus();
 }
 
 // ---------- saved data: export / import / reset ----------

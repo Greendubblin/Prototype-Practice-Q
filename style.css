@@ -146,9 +146,9 @@ button.primary { box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 35%, tr
 .hero .stat:nth-child(2) { background: var(--t2); } .hero .stat:nth-child(2) b { color: var(--t2b); }
 .hero .stat:nth-child(3) { background: var(--t3); } .hero .stat:nth-child(3) b { color: var(--t3b); }
 .hero .stat:nth-child(4) { background: var(--t4); } .hero .stat:nth-child(4) b { color: var(--t4b); }
-.decks .deck:nth-child(4n+2) .badge { background: var(--t2); color: var(--t2b); }
-.decks .deck:nth-child(4n+3) .badge { background: var(--t3); color: var(--t3b); }
-.decks .deck:nth-child(4n+4) .badge { background: var(--t4); color: var(--t4b); }
+.decks > :nth-child(4n+2) .badge { background: var(--t2); color: var(--t2b); }
+.decks > :nth-child(4n+3) .badge { background: var(--t3); color: var(--t3b); }
+.decks > :nth-child(4n+4) .badge { background: var(--t4); color: var(--t4b); }
 .deck:hover:not(:disabled), .opt:hover:not(:disabled) { transform: translateY(-2px); }
 .deck, .opt { transition: transform .12s ease, border-color .15s ease; }
 .opt.correct { animation: pop .3s ease; }
@@ -293,3 +293,11 @@ body { background-image:
 .about h2 { font-size: 0.8rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
 .about p { max-width: 560px; margin: 0 auto; color: var(--muted); font-size: 0.95rem; line-height: 1.65; }
 @media (max-width: 600px) { .about { margin-top: 28px; padding: 20px 4px 0; } .about p { font-size: 0.9rem; } }
+
+/* reset progress: one on the subject header, a small ↺ beside each past exam and topic */
+.hero-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.reset-subj { background: transparent; border: 1px solid var(--border); color: var(--muted); font-weight: 500; }
+.deckwrap { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+.deckwrap .deck { min-width: 0; }
+.reset-one { margin: 0; padding: 0 10px; font-size: 1.05rem; line-height: 1; opacity: .55; }
+.reset-one:hover, .reset-one:focus-visible { opacity: 1; color: var(--bad-b); border-color: var(--bad-b); }
