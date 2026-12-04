@@ -204,11 +204,7 @@ function showHome() {
           <div class="progress"><div style="width:${n ? (done / n) * 100 : 0}%"></div></div>
         </div>
       </a>`;
-    }).join("") + `</div>
-    <section class="about" aria-labelledby="about-h">
-      <h2 id="about-h">About</h2>
-      <p>Tailored and made to supplement learning. The practice quiz and exam uploaded are based on previous test papers and may have lapses. Use at your own risk.</p>
-    </section>`;
+    }).join("") + `</div>`;
 }
 
 // ---------- subject dashboard ----------
