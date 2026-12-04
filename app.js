@@ -149,6 +149,8 @@ function applyTheme() {
 // ---------- routing ----------
 let timerHandle = null;
 async function start() {
+  // Always open on the subject picker when there is more than one subject.
+  if (SUBJECTS.length > 1 && location.hash) history.replaceState(null, "", location.pathname + location.search);
   load(); applyTheme();
   $("#lock").onclick = lockNow;
   $("#theme").onclick = () => { S.dark = document.documentElement.dataset.theme !== "dark"; save(); applyTheme(); };
