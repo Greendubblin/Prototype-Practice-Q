@@ -186,7 +186,7 @@ function route() {
 // ---------- home: list of subjects ----------
 function showHome() {
   app().innerHTML = `
-    <div class="hero">
+    <div class="hero home-page">
       <h2 class="big">Pick a subject</h2>
       <div class="hero-sub">Choose what you want to study. Your progress is saved separately for each subject.</div>
     </div>
@@ -203,7 +203,11 @@ function showHome() {
           <div class="progress"><div style="width:${n ? (done / n) * 100 : 0}%"></div></div>
         </div>
       </a>`;
-    }).join("") + `</div>`;
+    }).join("") + `</div>
+    <section class="about" aria-labelledby="about-h">
+      <h2 id="about-h">About</h2>
+      <p>Tailored and made to supplement learning. The practice quiz and exam uploaded are based on previous test papers and may have lapses. Use at your own risk.</p>
+    </section>`;
 }
 
 // ---------- subject dashboard ----------

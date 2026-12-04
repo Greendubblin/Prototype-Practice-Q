@@ -281,3 +281,15 @@ img { max-width: 100%; }
   .quizbar .clock.exam { padding: 2px 8px; }
   .legend > span:not(.cell) { white-space: nowrap; }
 }
+
+/* Subject picker: faint grid-line background and About section */
+body:has(.home-page) { background-image:
+  linear-gradient(color-mix(in srgb, var(--text) 6%, transparent) 1px, transparent 1px),
+  linear-gradient(90deg, color-mix(in srgb, var(--text) 6%, transparent) 1px, transparent 1px),
+  radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--t3) 70%, transparent) 0, transparent 40%),
+  radial-gradient(circle at 100% 30%, color-mix(in srgb, var(--t4) 60%, transparent) 0, transparent 35%);
+  background-size: 32px 32px, 32px 32px, auto, auto; }
+.about { margin: 40px 0 24px; padding: 24px 20px 0; border-top: 1px solid var(--border); text-align: center; }
+.about h2 { font-size: 0.8rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+.about p { max-width: 560px; margin: 0 auto; color: var(--muted); font-size: 0.95rem; line-height: 1.65; }
+@media (max-width: 600px) { .about { margin-top: 28px; padding: 20px 4px 0; } .about p { font-size: 0.9rem; } }
