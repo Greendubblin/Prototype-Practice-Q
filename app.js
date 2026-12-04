@@ -57,7 +57,6 @@ function forgetKey() {
 function showLock(onDone) {
   $("#lock").hidden = true;
   app().innerHTML = `
-    <div class="lockwrap">
     <form class="card lockcard" id="lockform">
       <div class="lockicon">🔒</div>
       <h2>This site is locked</h2>
@@ -66,9 +65,7 @@ function showLock(onDone) {
       <label class="small"><input type="checkbox" id="remember" checked> Keep me unlocked on this device</label>
       <button class="primary" id="unlock">Unlock</button>
       <div id="pwmsg" class="small"></div>
-    </form>
-    <div class="lockart" aria-hidden="true"></div>
-    </div>`;
+    </form>`;
   $("#pw").focus();
   $("#lockform").onsubmit = async (e) => {
     e.preventDefault();
