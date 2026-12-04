@@ -301,7 +301,8 @@ function showDashboard(s) {
       ? `<details class="examgroup"><summary><span>${esc(g.name)}</span><span class="muted small">${g.items.length} exam${g.items.length === 1 ? "" : "s"} · ${g.items.reduce((n, it) => n + qs.filter((q) => q.exam === it.exam).length, 0)} questions</span></summary>
           <div class="decks">${g.items.map((it) => deck("exam:" + it.exam, it.label, g.name, qs.filter((q) => q.exam === it.exam).length)).join("")}</div></details>`
       : `<div class="decks">${g.items.map((it) => deck("exam:" + it.exam, it.label, "Past exam", qs.filter((q) => q.exam === it.exam).length)).join("")}</div>`).join("")}` : ""}
-    ${topics.length ? `<h3>Study by topic</h3><div class="decks">${topics.map((t) => deck("topic:" + t, t, "Topic drill", qs.filter((q) => q.topic === t).length)).join("")}</div>` : ""}
+    ${topics.length ? `<h3>Study by topic</h3><details class="examgroup"><summary><span>Topics</span><span class="muted small">${topics.length} topic${topics.length === 1 ? "" : "s"} · ${qs.filter((q) => q.topic).length} questions</span></summary>
+      <div class="decks">${topics.map((t) => deck("topic:" + t, t, "Topic drill", qs.filter((q) => q.topic === t).length)).join("")}</div></details>` : ""}
   `;
 
   const readPrefs = () => {
