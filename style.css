@@ -154,3 +154,4 @@ button.primary { box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 35%, tr
 @keyframes pop { 50% { transform: scale(1.02); } }
 .score { font-weight: 800; }
 @media (max-width: 600px) { h1 { font-size: 1rem; white-space: nowrap; } header { gap: 6px; } }
+input[type=checkbox] { accent-color: var(--accent); }
