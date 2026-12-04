@@ -177,6 +177,7 @@ async function start() {
 function route() {
   clearInterval(timerHandle);
   if (lockedSubjects().length) return;
+  SUBJECTS.forEach(applyEdits);
   const s = subj(location.hash.slice(1));
   if (s) showDashboard(s);
   else if (SUBJECTS.length === 1 && !location.hash) location.replace("#" + SUBJECTS[0].id);
@@ -256,9 +257,8 @@ function showDashboard(s) {
       <strong>${esc(title)}</strong><span class="muted">${esc(sub)}</span><span class="badge">${n}</span>
     </button>`;
     if (!list) return btn;
-    // Past exams and topics get a small reset button, shown once something in them is answered.
-    const done = list.filter((q) => p[q.id]).length;
-    return done ? `<div class="deckwrap">${btn}<button class="reset-one" data-reset="${esc(key)}" title="Reset progress for ${esc(title)}" aria-label="Reset progress for ${esc(title)}">↺</button></div>` : btn;
+    // Past exams and topics get a small ⋯ menu (reset progress), kept apart from the deck to avoid misclicks.
+    return `<div class="deckwrap">${btn}<button class="more" data-more="${esc(key)}" title="More options" aria-label="More options for ${esc(title)}">⋯</button></div>`;
   };
   const examQs = (e) => qs.filter((q) => q.exam === e), topicQs = (t) => qs.filter((q) => q.topic === t);
 
@@ -266,7 +266,7 @@ function showDashboard(s) {
     <div class="hero">
       <div class="title-row">
         <div><h2 class="big">${esc(s.icon || "")} ${esc(s.title)}</h2><div class="hero-sub">${esc(s.description || "")} · ${qs.length} questions</div></div>
-        <div class="hero-actions">${answered || (S.mockHistory && (S.mockHistory[s.id] || []).length) ? `<a href="#" class="small switch reset-subj" id="reset-subj" title="Reset progress for this subject">↺ Reset</a>` : ""}<a href="#" class="small switch" id="all-subj" ${SUBJECTS.length > 1 ? "" : "hidden"}>⇄ Switch subject</a></div>
+        <div class="hero-actions"><button class="more" id="subj-more" title="More options" aria-label="More options for this subject">⋯</button><a href="#" class="small switch" id="all-subj" ${SUBJECTS.length > 1 ? "" : "hidden"}>⇄ Switch subject</a></div>
       </div>
       <div class="stats">
         <div class="stat"><span>Answered</span><b>${answered} / ${qs.length}</b></div>
@@ -348,11 +348,20 @@ function showDashboard(s) {
   // Exam and topic names for the reset confirmation, e.g. "Quiz 2 · 2025".
   const names = {};
   examGroups(exams).forEach((g) => g.items.forEach((it) => names["exam:" + it.exam] = g.name ? `${g.name} · ${it.label}` : it.label));
-  app().querySelectorAll(".reset-one").forEach((b) => b.onclick = () => {
-    const key = b.dataset.reset, [list] = pick(key), kind = key.startsWith("exam:") ? "past exam" : "topic";
-    confirmReset(s, `${names[key] || key.slice(key.indexOf(":") + 1)}`, kind, list, false);
+  app().querySelectorAll(".deckwrap .more").forEach((b) => b.onclick = () => {
+    const key = b.dataset.more, [list] = pick(key), kind = key.startsWith("exam:") ? "past exam" : "topic";
+    const done = list.filter((q) => p[q.id]).length;
+    openMenu(b, [{ label: done ? `↺ Reset progress (${done} answered)` : "↺ Reset progress (nothing answered yet)", danger: true, disabled: !done,
+      run: () => confirmReset(s, `${names[key] || key.slice(key.indexOf(":") + 1)}`, kind, list, false) }]);
   });
-  if ($("#reset-subj")) $("#reset-subj").onclick = (e) => { e.preventDefault(); confirmReset(s, s.title, "subject", qs, true); };
+  $("#subj-more").onclick = () => {
+    const nEdits = Object.keys(edits(s.id)).length, mocks = S.mockHistory ? (S.mockHistory[s.id] || []).length : 0;
+    openMenu($("#subj-more"), [
+      { label: "⬇ Export my question edits" + (nEdits ? ` (${nEdits})` : ""), disabled: !nEdits, run: () => exportEdits(s) },
+      { label: "✎ Undo all my question edits", disabled: !nEdits, run: () => confirmUndoEdits(s) },
+      { label: "↺ Reset progress for this subject", danger: true, disabled: !answered && !mocks, run: () => confirmReset(s, s.title, "subject", qs, true) },
+    ]);
+  };
   app().querySelectorAll(".deck").forEach((b) => b.onclick = () => {
     const [list, label] = pick(b.dataset.deck);
     newSession(s, list, label, readPrefs());
@@ -431,7 +440,7 @@ function renderQuestion() {
     <div class="card">
       <div class="qhead">
         <span class="muted">Question ${ses.index + 1} of ${ses.order.length}${q.exam ? " · " + esc(q.exam) : ""}${q.topic ? " · " + esc(q.topic) : ""}</span>
-        <button id="mark" class="star-btn" title="Bookmark (S)">${isMarked(s.id, id) ? "★" : "☆"}</button>
+        <span class="qtools">${edits(s.id)[id] ? `<span class="edited" title="You edited this question in this browser">✎ edited</span>` : ""}<button id="mark" class="star-btn" title="Bookmark (S)">${isMarked(s.id, id) ? "★" : "☆"}</button><button id="qmore" class="more" title="More options" aria-label="More options for this question">⋯</button></span>
       </div>
       <p class="qtext">${esc(q.q)}</p>
       ${q.image ? `<img class="fig" src="${esc(q.image)}" alt="Exam figure" title="Click to enlarge">` : ""}
@@ -456,6 +465,7 @@ function renderQuestion() {
   $("#next").onclick = () => ses.index + 1 < ses.order.length ? go(ses.index + 1) : finish();
   $("#submit").onclick = finish;
   $("#mark").onclick = () => { toggleMark(s.id, id); renderQuestion(); };
+  $("#qmore").onclick = () => questionMenu($("#qmore"), s, id, renderQuestion);
   $("#gridbtn").onclick = () => { current.grid = !current.grid; $("#grid").hidden = !current.grid; };
   app().querySelectorAll(".cell[data-i]").forEach((c) => c.onclick = () => go(+c.dataset.i));
   const fig = app().querySelector(".fig");
@@ -589,7 +599,7 @@ function showResults(s, ses, filter) {
     ${shown.map((r) => `
       <div class="card review ${r.ok ? "ok" : "bad"}">
         <div class="qhead"><span class="muted">Question ${ses.order.indexOf(r.q.id) + 1}${r.q.topic ? " · " + esc(r.q.topic) : ""}</span>
-          <button class="star-btn" data-id="${esc(r.q.id)}">${isMarked(s.id, r.q.id) ? "★" : "☆"}</button></div>
+          <span class="qtools">${edits(s.id)[r.q.id] ? `<span class="edited">✎ edited</span>` : ""}<button class="star-btn" data-id="${esc(r.q.id)}">${isMarked(s.id, r.q.id) ? "★" : "☆"}</button><button class="more" data-q="${esc(r.q.id)}" title="More options" aria-label="More options for this question">⋯</button></span></div>
         <p class="qtext">${esc(r.q.q)}</p>
         ${r.q.image ? `<img class="fig" src="${esc(r.q.image)}" alt="Exam figure">` : ""}
         <p>Your answer: ${r.a == null ? "<em>none</em>" : esc(r.q.options[r.a])}<br>Correct answer: <strong>${esc(r.q.options[r.q.answer])}</strong></p>
@@ -598,6 +608,7 @@ function showResults(s, ses, filter) {
       </div>`).join("")}`;
 
   app().querySelectorAll(".tabs button").forEach((b) => b.onclick = () => showResults(s, ses, b.dataset.f));
+  app().querySelectorAll(".review .more").forEach((b) => b.onclick = () => questionMenu(b, s, b.dataset.q, () => showResults(s, ses, filter)));
   app().querySelectorAll(".review .star-btn").forEach((b) => b.onclick = () => { toggleMark(s.id, b.dataset.id); b.textContent = isMarked(s.id, b.dataset.id) ? "★" : "☆"; });
   app().querySelectorAll(".fig").forEach((f) => f.onclick = () => openLightbox(f.getAttribute("src")));
   const pr = Object.assign({}, ses.settings, { shufQ: true, limit: "all" });
@@ -707,6 +718,96 @@ function openLightbox(src) {
   document.body.append(d);
 }
 
+// ---------- small "⋯" pop-up menu ----------
+// items: [{ label, run, danger?, disabled? }]
+function openMenu(btn, items) {
+  const old = $("#popmenu"); if (old) { old.remove(); if (old.owner === btn) return; }
+  const m = document.createElement("div");
+  m.id = "popmenu"; m.owner = btn; m.setAttribute("role", "menu");
+  m.innerHTML = items.map((it, i) => `<button role="menuitem" data-i="${i}" class="${it.danger ? "danger" : ""}" ${it.disabled ? "disabled" : ""}>${esc(it.label)}</button>`).join("");
+  document.body.append(m);
+  const r = btn.getBoundingClientRect(), w = m.offsetWidth;
+  m.style.top = (r.bottom + window.scrollY + 4) + "px";
+  m.style.left = Math.max(8, Math.min(r.right + window.scrollX - w, document.documentElement.clientWidth - w - 8)) + "px";
+  const close = () => { m.remove(); document.removeEventListener("click", away, true); };
+  const away = (e) => { if (!m.contains(e.target) && e.target !== btn) close(); };
+  setTimeout(() => document.addEventListener("click", away, true));
+  m.querySelectorAll("button").forEach((b) => b.onclick = () => { close(); items[+b.dataset.i].run(); });
+}
+
+// ---------- question edits (saved in this browser only) ----------
+// S.edits[subjectId][questionId] = { q?, options?, answer?, explanation? }.
+// They override the original question here until undone. "Export my question
+// edits" makes a file the site owner can publish for every student.
+const edits = (sid) => ((S.edits = S.edits || {})[sid] = S.edits[sid] || {});
+const EDIT_FIELDS = ["q", "options", "answer", "explanation"];
+function applyEdits(s) {
+  if (!s.questions) return;
+  s._orig = s._orig || {};
+  for (const [id, o] of Object.entries(s._orig)) Object.assign(byId(s, id) || {}, JSON.parse(JSON.stringify(o)));
+  for (const [id, e] of Object.entries((S.edits || {})[s.id] || {})) {
+    const q = byId(s, id); if (!q) continue;
+    if (!s._orig[id]) s._orig[id] = JSON.parse(JSON.stringify(Object.fromEntries(EDIT_FIELDS.map((f) => [f, q[f] ?? ""]))));
+    // Keep the number of choices the same, so sessions in progress still line up.
+    if (e.options && e.options.length !== q.options.length) continue;
+    Object.assign(q, e);
+  }
+}
+const original = (s, id) => (s._orig && s._orig[id]) || byId(s, id);
+function questionMenu(btn, s, id, redraw) {
+  const edited = !!edits(s.id)[id];
+  openMenu(btn, [
+    { label: "✎ Edit question", run: () => editQuestion(s, id, redraw) },
+    { label: "↩ Restore original", disabled: !edited, run: () => { delete edits(s.id)[id]; save(); applyEdits(s); redraw(); } },
+  ]);
+}
+function editQuestion(s, id, redraw) {
+  const q = byId(s, id);
+  const d = document.createElement("div");
+  d.id = "modal";
+  d.innerHTML = `<div class="card editq">
+    <h3>Edit question</h3>
+    <label>Question<textarea id="eq" rows="4">${esc(q.q)}</textarea></label>
+    <div class="muted small">Choices (tick the correct answer)</div>
+    ${q.options.map((o, i) => `<label class="echoice"><input type="radio" name="eans" value="${i}" ${i === q.answer ? "checked" : ""} aria-label="Correct answer ${L(i)}"><b>${L(i)}</b><input type="text" class="eopt" value="${esc(o)}"></label>`).join("")}
+    <label>Rationale<textarea id="eexp" rows="5">${esc(q.explanation || "")}</textarea></label>
+    <p class="muted small">Saved only in this browser. To share your edits with everyone, use ⋯ → "Export my question edits" on the subject page and send the file to the site owner.</p>
+    <div class="row"><button id="esave" class="primary">Save</button><button id="ecancel">Cancel</button></div>
+  </div>`;
+  document.body.append(d);
+  const close = () => d.remove();
+  $("#ecancel").onclick = close;
+  $("#esave").onclick = () => {
+    const next = { q: $("#eq").value.trim(), options: [...d.querySelectorAll(".eopt")].map((x) => x.value.trim()),
+      answer: +d.querySelector('input[name="eans"]:checked').value, explanation: $("#eexp").value.trim() };
+    const o = original(s, id), diff = {};
+    for (const f of EDIT_FIELDS) if (JSON.stringify(next[f]) !== JSON.stringify(f === "explanation" ? (o[f] || "").trim() : o[f])) diff[f] = next[f];
+    if (Object.keys(diff).length) edits(s.id)[id] = diff; else delete edits(s.id)[id];
+    save(); applyEdits(s); close(); redraw();
+  };
+  $("#eq").focus();
+}
+function exportEdits(s) {
+  const out = {};
+  for (const [id, e] of Object.entries(edits(s.id))) out[id] = { exam: byId(s, id)?.exam, original: original(s, id), edited: e };
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ kind: "question-edits", subject: s.id, exported: new Date().toISOString(), edits: out }, null, 1)], { type: "application/json" }));
+  a.download = `${s.id}-question-edits.json`; a.click();
+}
+function confirmUndoEdits(s) {
+  const n = Object.keys(edits(s.id)).length;
+  const d = document.createElement("div");
+  d.id = "modal";
+  d.innerHTML = `<div class="card"><h3>Undo all your question edits?</h3>
+    <p>This puts all ${n} question${n === 1 ? "" : "s"} you edited in ${esc(s.title)} back to the original. It can't be undone, so export your edits first if you want to keep them.</p>
+    <div class="row"><button id="yes" class="danger">Yes, undo all</button><button id="no">Cancel</button></div></div>`;
+  document.body.append(d);
+  d.onclick = (e) => { if (e.target === d) d.remove(); };
+  $("#no").onclick = () => d.remove();
+  $("#yes").onclick = () => { S.edits[s.id] = {}; save(); applyEdits(s); d.remove(); showDashboard(s); };
+  $("#no").focus();
+}
+
 // ---------- reset progress for a subject, a past exam or a topic ----------
 // Clears the saved answers (and so the stats and weak spots) for just those
 // questions. Bookmarks are always kept. A whole-subject reset also clears that
@@ -771,7 +872,7 @@ function showDataModal() {
   };
   $("#reset").onclick = () => {
     $("#msg").innerHTML = `Delete all answers, bookmarks and sessions? <button id="yes" class="danger small">Yes, reset all</button> <button id="no" class="small">Cancel</button>`;
-    $("#yes").onclick = () => { S = { dark: S.dark, sound: S.sound, progress: {}, bookmarks: {}, session: null, prefs: {} }; save(); close(); route(); };
+    $("#yes").onclick = () => { S = { dark: S.dark, sound: S.sound, edits: S.edits, progress: {}, bookmarks: {}, session: null, prefs: {} }; save(); close(); route(); };
     $("#no").onclick = () => { $("#msg").textContent = ""; };
   };
 }

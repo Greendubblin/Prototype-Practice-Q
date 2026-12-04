@@ -294,10 +294,20 @@ body { background-image:
 .about p { max-width: 560px; margin: 0 auto; color: var(--muted); font-size: 0.95rem; line-height: 1.65; }
 @media (max-width: 600px) { .about { margin-top: 28px; padding: 20px 4px 0; } .about p { font-size: 0.9rem; } }
 
-/* reset progress: one on the subject header, a small ↺ beside each past exam and topic */
-.hero-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-.reset-subj { background: transparent; border: 1px solid var(--border); color: var(--muted); font-weight: 500; }
+/* "⋯" menus: on the subject header, beside each past exam and topic, and on each question */
+.hero-actions { display: flex; gap: 8px; align-items: center; }
+button.more { margin: 0; padding: 4px 10px; min-width: 36px; font-size: 1.1rem; line-height: 1; font-weight: 700; color: var(--muted); border-radius: 10px; }
+button.more:hover, button.more:focus-visible { color: var(--text); }
 .deckwrap { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
 .deckwrap .deck { min-width: 0; }
-.reset-one { margin: 0; padding: 0 10px; font-size: 1.05rem; line-height: 1; opacity: .55; }
-.reset-one:hover, .reset-one:focus-visible { opacity: 1; color: var(--bad-b); border-color: var(--bad-b); }
+#popmenu { position: absolute; z-index: 30; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.15); padding: 6px; display: flex; flex-direction: column; min-width: 220px; max-width: calc(100vw - 16px); }
+#popmenu button { margin: 0; border: 0; background: none; text-align: left; padding: 10px 12px; border-radius: 8px; font: inherit; color: var(--text); }
+#popmenu button:hover:not(:disabled) { background: var(--accent-soft); }
+#popmenu button.danger { color: var(--bad-b); }
+#popmenu button:disabled { opacity: .45; cursor: default; }
+.qtools { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.edited { font-size: .78rem; color: var(--info-b); background: var(--info); border-radius: 99px; padding: 2px 8px; white-space: nowrap; }
+.editq label { display: block; margin: 8px 0; }
+.editq textarea, .editq input[type=text] { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); margin-top: 4px; }
+.editq .echoice { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 8px; margin: 6px 0; }
+.editq .echoice input[type=text] { margin-top: 0; }
