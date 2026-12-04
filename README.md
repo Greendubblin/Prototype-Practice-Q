@@ -23,7 +23,7 @@ QUIZ_PASSWORD='the password' node tools/lock.js <folder-with-plain-subject-files
 To change the password, run the same command with the new one.
 
 ## Add a subject
-1. In the plain (unencrypted) folder, copy `cardiovascular.js` to `<subject>.js` and change `id`, `title`, `description`, `questions`.
+1. In the plain (unencrypted) folder, copy `cardiovascular.js` to `<subject>.js` and change `id`, `title`, `description`, `icon` (an emoji), `questions`. It shows up on the "Pick a subject" page automatically.
 2. Run `tools/lock.js` (above), then add `<script src="subjects/<subject>.js"></script>` in `index.html` next to the cardiovascular line.
 
 ## Question format

@@ -133,7 +133,7 @@ header button { white-space: nowrap; }
 body { background: radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--t3) 70%, transparent) 0, transparent 40%),
   radial-gradient(circle at 100% 30%, color-mix(in srgb, var(--t4) 60%, transparent) 0, transparent 35%), var(--bg); background-attachment: fixed; }
 h1 { font-weight: 800; }
-h1::before { content: "🫀 "; }
+h1::before { content: "📚 "; }
 .card { border-radius: 16px; box-shadow: 0 2px 8px rgba(120, 80, 60, .06); }
 button, .button { border-radius: 12px; }
 button.primary { box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 35%, transparent); font-weight: 600; }
@@ -155,3 +155,18 @@ button.primary { box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 35%, tr
 .score { font-weight: 800; }
 @media (max-width: 600px) { h1 { font-size: 1rem; white-space: nowrap; } header { gap: 6px; } }
 input[type=checkbox] { accent-color: var(--accent); }
+
+/* Subject picker */
+.subjects { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.subject { display: flex; gap: 14px; align-items: flex-start; margin: 0; transition: transform .12s ease, border-color .15s ease; }
+.subject:hover { transform: translateY(-2px); }
+.subject h2 { margin: 0; font-size: 1.15rem; }
+.subj-body { flex: 1; min-width: 0; }
+.subj-icon { width: 52px; height: 52px; flex: none; border-radius: 14px; display: grid; place-items: center; font-size: 1.7rem; }
+.subj-meta { display: flex; justify-content: space-between; font-size: .85rem; margin: 10px 0 6px; color: var(--muted); }
+.subject .progress { margin: 0; }
+.tone0 .subj-icon { background: var(--t1); } .tone0 .progress div { background: var(--t1b); }
+.tone1 .subj-icon { background: var(--t2); } .tone1 .progress div { background: var(--t2b); }
+.tone2 .subj-icon { background: var(--t3); } .tone2 .progress div { background: var(--t3b); }
+.tone3 .subj-icon { background: var(--t4); } .tone3 .progress div { background: var(--t4b); }
+.switch { font-weight: 600; white-space: nowrap; color: var(--accent); text-decoration: none; padding: 6px 12px; border-radius: 99px; background: var(--accent-soft); }

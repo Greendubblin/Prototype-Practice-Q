@@ -181,11 +181,25 @@ function route() {
 
 // ---------- home: list of subjects ----------
 function showHome() {
-  app().innerHTML = `<p class="muted">Pick a subject.</p>` + SUBJECTS.map((s) => `
-    <a class="card subject" href="#${esc(s.id)}">
-      <h2>${esc(s.title)}</h2>
-      <div class="muted">${esc(s.description || "")} · ${s.questions.length} questions</div>
-    </a>`).join("");
+  app().innerHTML = `
+    <div class="hero">
+      <h2 class="big">Pick a subject</h2>
+      <div class="hero-sub">Choose what you want to study. Your progress is saved separately for each subject.</div>
+    </div>
+    <div class="subjects">` + SUBJECTS.map((s, i) => {
+      const p = prog(s.id), n = s.questions.length;
+      const done = s.questions.filter((q) => p[q.id]).length;
+      return `
+      <a class="card subject tone${i % 4}" href="#${esc(s.id)}">
+        <div class="subj-icon">${esc(s.icon || "📘")}</div>
+        <div class="subj-body">
+          <h2>${esc(s.title)}</h2>
+          <div class="muted">${esc(s.description || "")}</div>
+          <div class="subj-meta"><span>${n} questions</span><span>${done ? pct(done, n) + " done" : "Not started"}</span></div>
+          <div class="progress"><div style="width:${n ? (done / n) * 100 : 0}%"></div></div>
+        </div>
+      </a>`;
+    }).join("") + `</div>`;
 }
 
 // ---------- subject dashboard ----------
@@ -209,8 +223,8 @@ function showDashboard(s) {
   app().innerHTML = `
     <div class="hero">
       <div class="title-row">
-        <div><h2 class="big">${esc(s.title)}</h2><div class="hero-sub">${esc(s.description || "")} · ${qs.length} questions</div></div>
-        <a href="#" class="small" id="all-subj" ${SUBJECTS.length > 1 ? "" : "hidden"}>All subjects</a>
+        <div><h2 class="big">${esc(s.icon || "")} ${esc(s.title)}</h2><div class="hero-sub">${esc(s.description || "")} · ${qs.length} questions</div></div>
+        <a href="#" class="small switch" id="all-subj" ${SUBJECTS.length > 1 ? "" : "hidden"}>⇄ Switch subject</a>
       </div>
       <div class="stats">
         <div class="stat"><span>Answered</span><b>${answered} / ${qs.length}</b></div>
