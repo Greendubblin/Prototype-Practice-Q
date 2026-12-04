@@ -257,8 +257,8 @@ function showDashboard(s) {
       <strong>${esc(title)}</strong><span class="muted">${esc(sub)}</span><span class="badge">${n}</span>
     </button>`;
     if (!list) return btn;
-    // Past exams and topics get a small ⋯ menu (reset progress), kept apart from the deck to avoid misclicks.
-    return `<div class="deckwrap">${btn}<button class="more" data-more="${esc(key)}" title="More options" aria-label="More options for ${esc(title)}">⋯</button></div>`;
+    // Past exams and topics get a small ⋮ menu (reset progress), kept apart from the deck to avoid misclicks.
+    return `<div class="deckwrap">${btn}<button class="more" data-more="${esc(key)}" title="More options" aria-label="More options for ${esc(title)}">⋮</button></div>`;
   };
   const examQs = (e) => qs.filter((q) => q.exam === e), topicQs = (t) => qs.filter((q) => q.topic === t);
 
@@ -266,7 +266,7 @@ function showDashboard(s) {
     <div class="hero">
       <div class="title-row">
         <div><h2 class="big">${esc(s.icon || "")} ${esc(s.title)}</h2><div class="hero-sub">${esc(s.description || "")} · ${qs.length} questions</div></div>
-        <div class="hero-actions"><button class="more" id="subj-more" title="More options" aria-label="More options for this subject">⋯</button><a href="#" class="small switch" id="all-subj" ${SUBJECTS.length > 1 ? "" : "hidden"}>⇄ Switch subject</a></div>
+        <div class="hero-actions"><button class="more" id="subj-more" title="More options" aria-label="More options for this subject">⋮</button><a href="#" class="small switch" id="all-subj" ${SUBJECTS.length > 1 ? "" : "hidden"}>⇄ Switch subject</a></div>
       </div>
       <div class="stats">
         <div class="stat"><span>Answered</span><b>${answered} / ${qs.length}</b></div>
@@ -440,7 +440,7 @@ function renderQuestion() {
     <div class="card">
       <div class="qhead">
         <span class="muted">Question ${ses.index + 1} of ${ses.order.length}${q.exam ? " · " + esc(q.exam) : ""}${q.topic ? " · " + esc(q.topic) : ""}</span>
-        <span class="qtools">${edits(s.id)[id] ? `<span class="edited" title="You edited this question in this browser">✎ edited</span>` : ""}<button id="mark" class="star-btn" title="Bookmark (S)">${isMarked(s.id, id) ? "★" : "☆"}</button><button id="qmore" class="more" title="More options" aria-label="More options for this question">⋯</button></span>
+        <span class="qtools">${edits(s.id)[id] ? `<span class="edited" title="You edited this question in this browser">✎ edited</span>` : ""}<button id="mark" class="star-btn" title="Bookmark (S)">${isMarked(s.id, id) ? "★" : "☆"}</button><button id="qmore" class="more" title="More options" aria-label="More options for this question">⋮</button></span>
       </div>
       <p class="qtext">${esc(q.q)}</p>
       ${q.image ? `<img class="fig" src="${esc(q.image)}" alt="Exam figure" title="Click to enlarge">` : ""}
@@ -599,7 +599,7 @@ function showResults(s, ses, filter) {
     ${shown.map((r) => `
       <div class="card review ${r.ok ? "ok" : "bad"}">
         <div class="qhead"><span class="muted">Question ${ses.order.indexOf(r.q.id) + 1}${r.q.topic ? " · " + esc(r.q.topic) : ""}</span>
-          <span class="qtools">${edits(s.id)[r.q.id] ? `<span class="edited">✎ edited</span>` : ""}<button class="star-btn" data-id="${esc(r.q.id)}">${isMarked(s.id, r.q.id) ? "★" : "☆"}</button><button class="more" data-q="${esc(r.q.id)}" title="More options" aria-label="More options for this question">⋯</button></span></div>
+          <span class="qtools">${edits(s.id)[r.q.id] ? `<span class="edited">✎ edited</span>` : ""}<button class="star-btn" data-id="${esc(r.q.id)}">${isMarked(s.id, r.q.id) ? "★" : "☆"}</button><button class="more" data-q="${esc(r.q.id)}" title="More options" aria-label="More options for this question">⋮</button></span></div>
         <p class="qtext">${esc(r.q.q)}</p>
         ${r.q.image ? `<img class="fig" src="${esc(r.q.image)}" alt="Exam figure">` : ""}
         <p>Your answer: ${r.a == null ? "<em>none</em>" : esc(r.q.options[r.a])}<br>Correct answer: <strong>${esc(r.q.options[r.q.answer])}</strong></p>
@@ -718,7 +718,7 @@ function openLightbox(src) {
   document.body.append(d);
 }
 
-// ---------- small "⋯" pop-up menu ----------
+// ---------- small "⋮" pop-up menu ----------
 // items: [{ label, run, danger?, disabled? }]
 function openMenu(btn, items) {
   const old = $("#popmenu"); if (old) { old.remove(); if (old.owner === btn) return; }
@@ -771,7 +771,7 @@ function editQuestion(s, id, redraw) {
     <div class="muted small">Choices (tick the correct answer)</div>
     ${q.options.map((o, i) => `<label class="echoice"><input type="radio" name="eans" value="${i}" ${i === q.answer ? "checked" : ""} aria-label="Correct answer ${L(i)}"><b>${L(i)}</b><input type="text" class="eopt" value="${esc(o)}"></label>`).join("")}
     <label>Rationale<textarea id="eexp" rows="5">${esc(q.explanation || "")}</textarea></label>
-    <p class="muted small">Saved only in this browser. To share your edits with everyone, use ⋯ → "Export my question edits" on the subject page and send the file to the site owner.</p>
+    <p class="muted small">Saved only in this browser. To share your edits with everyone, use ⋮ → "Export my question edits" on the subject page and send the file to the site owner.</p>
     <div class="row"><button id="esave" class="primary">Save</button><button id="ecancel">Cancel</button></div>
   </div>`;
   document.body.append(d);
