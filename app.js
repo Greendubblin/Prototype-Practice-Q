@@ -207,6 +207,32 @@ function showHome() {
 }
 
 // ---------- subject dashboard ----------
+// Groups past exams by quiz number ("Quiz 2 – February 5, 2025" shows as "2025" under "Quiz 2"),
+// dates newest first, undated sets last. Exams without a quiz number go in an
+// unnamed group (shown as a plain list) or, when other groups exist, in "Other".
+function examGroups(exams) {
+  const groups = new Map();
+  for (const e of exams) {
+    const m = /^(Quiz\s*\d+)\s*[–—-]\s*(.+)$/i.exec(e);
+    const name = m ? m[1].replace(/\s+/, " ") : "";
+    if (!groups.has(name)) groups.set(name, []);
+    const rest = m ? m[2] : e, t = Date.parse(rest);
+    // Lloyd asked for the year only, e.g. "2025" instead of "February 5, 2025".
+    groups.get(name).push({ exam: e, label: isNaN(t) ? rest : String(new Date(t).getFullYear()), t });
+  }
+  // Two exams of the same quiz in one year get "2025 (1)", "2025 (2)", oldest first.
+  for (const items of groups.values()) {
+    const same = {};
+    items.forEach((it) => (same[it.label] = same[it.label] || []).push(it));
+    Object.values(same).filter((a) => a.length > 1).forEach((a) => a.sort((x, y) => x.t - y.t).forEach((it, i) => it.label += ` (${i + 1})`));
+  }
+  const byDate = (a, b) => isNaN(a.t) || isNaN(b.t) ? isNaN(a.t) - isNaN(b.t) : b.t - a.t;
+  const named = [...groups.keys()].filter(Boolean).sort((a, b) => parseInt(a.replace(/\D/g, "")) - parseInt(b.replace(/\D/g, "")));
+  const out = named.map((name) => ({ name, items: groups.get(name).sort(byDate) }));
+  if (groups.has("")) out.push({ name: named.length ? "Other" : "", items: groups.get("").sort(byDate) });
+  return out;
+}
+
 function showDashboard(s) {
   const p = prog(s.id), qs = s.questions;
   const answered = qs.filter((q) => p[q.id]).length;
@@ -271,7 +297,10 @@ function showDashboard(s) {
       ${deck("saved", "Bookmarked", "Items you starred", saved.length)}
       ${deck("caveat", "Questionable", "Wording issues or contested keys", caveats.length)}
     </div>
-    ${exams.length ? `<h3>Past exams</h3><div class="decks">${exams.map((e) => deck("exam:" + e, e, "Past exam", qs.filter((q) => q.exam === e).length)).join("")}</div>` : ""}
+    ${exams.length ? `<h3>Past exams</h3>${examGroups(exams).map((g) => g.name
+      ? `<details class="examgroup"><summary><span>${esc(g.name)}</span><span class="muted small">${g.items.length} exam${g.items.length === 1 ? "" : "s"} · ${g.items.reduce((n, it) => n + qs.filter((q) => q.exam === it.exam).length, 0)} questions</span></summary>
+          <div class="decks">${g.items.map((it) => deck("exam:" + it.exam, it.label, g.name, qs.filter((q) => q.exam === it.exam).length)).join("")}</div></details>`
+      : `<div class="decks">${g.items.map((it) => deck("exam:" + it.exam, it.label, "Past exam", qs.filter((q) => q.exam === it.exam).length)).join("")}</div>`).join("")}` : ""}
     ${topics.length ? `<h3>Study by topic</h3><div class="decks">${topics.map((t) => deck("topic:" + t, t, "Topic drill", qs.filter((q) => q.topic === t).length)).join("")}</div>` : ""}
   `;
 
