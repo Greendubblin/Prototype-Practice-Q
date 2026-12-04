@@ -11,9 +11,20 @@ Static quiz site for GitHub Pages. Plain HTML/CSS/JS, no build step. Also works 
 - A cute three-note chime on correct answers in practice mode, with a sound on/off button.
 - Progress, bookmarks, dark mode, sound setting and the session in progress save in the browser, with resume, backup export/import and reset.
 
+## Password lock
+The question files in `subjects/` are encrypted (AES-GCM, key from the password with PBKDF2), so the
+questions can't be read from this public repo. Visitors enter the password once; "Keep me unlocked"
+remembers it on that device, and the 🔒 button locks it again. The password is not stored in this repo.
+
+The readable question files are kept outside the repo. After editing them, re-lock:
+```
+QUIZ_PASSWORD='the password' node tools/lock.js <folder-with-plain-subject-files>
+```
+To change the password, run the same command with the new one.
+
 ## Add a subject
-1. Copy `subjects/hematology.js` to `subjects/<subject>.js` and change `id`, `title`, `description`, `questions`.
-2. Add `<script src="subjects/<subject>.js"></script>` in `index.html` next to the hematology line.
+1. In the plain (unencrypted) folder, copy `hematology.js` to `<subject>.js` and change `id`, `title`, `description`, `questions`.
+2. Run `tools/lock.js` (above), then add `<script src="subjects/<subject>.js"></script>` in `index.html` next to the hematology line.
 
 ## Question format
 ```js

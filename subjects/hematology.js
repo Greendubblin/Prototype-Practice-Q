@@ -1,35 +1,12 @@
-// Hematology question bank.
-// Required per question: q (text), options (up to 5 choices), answer (position of the
-// correct choice, counting from 0). Optional: id, explanation, topic, exam, caveat, image.
-// The questions below are FORMAT EXAMPLES only. They will be replaced with the real bank.
+// Encrypted question bank, made by tools/lock.js. Edit the plain copy, then re-run the tool.
 addSubject({
-  id: "hematology",
-  title: "Hematology",
-  description: "Hematopoietic system practice questions",
-  questions: [
-    {
-      id: "ex1",
-      q: "EXAMPLE: A question with an explanation, a topic and an exam year.",
-      options: ["Option A", "Option B", "Option C", "Option D", "Option E"],
-      answer: 1,
-      explanation: "The explanation appears after answering in practice mode, and in the review.",
-      topic: "Example topic 1",
-      exam: "2024"
-    },
-    {
-      id: "ex2",
-      q: "EXAMPLE: A modified multiple choice item.\n1. Statement one\n2. Statement two\n3. Statement three",
-      options: ["1 only", "1 and 2", "2 and 3", "All of the above"],
-      answer: 3,
-      topic: "Example topic 2",
-      exam: "2025",
-      caveat: "Example note for a questionable item, such as a contested answer key."
-    },
-    {
-      id: "ex3",
-      q: "EXAMPLE: A true or false item with no extra fields.",
-      options: ["True", "False"],
-      answer: 0
-    }
-  ]
+ "id": "hematology",
+ "title": "Hematology",
+ "description": "Hematopoietic system practice questions",
+ "count": 3,
+ "locked": {
+  "salt": "e2LGIazw1KPsQM5lXQIygA==",
+  "iv": "Xhxz8fKcXsDpR/gG",
+  "data": "5ZZDwuFKUxEE8E/V0dF9XZDcaCEre4XggxNpT2NysL/D8TDG9WnNEwhJM+2VSi/wKKgJgp3MafSIcq1xcQ4Qb+3A7k+UwXCcDUWB9P/mgj0DiI9YaIbn/ZdixnJUDuytk+HYEjVrvje9E4lOv9i+QhgWNwr6EjLvAhp6w9BG0KFIeAPJBUrUOIQZ8PV2dCh9qZRgYWfIpwVzNKKd5stAlovbeZCCz8Yi8BqXY+O3PRcPL4M/SvUqGMPyOmu1rPtHUuWT74enle/U4VqKrOBMxPq6NJ7vvNr594D9GhjdGcIyjm6uZNWnDrloKrRvp6MZ8ChAhA6kxHuojE+Da9f8wPCo69Uh5Ozs7RHviadsHcPKBUS3hYwMuXvQOHJYN4AfdNOHHV0qCi1+gL4edh0klSC+GRksrou4DSLD2MRiF4jJACWzF3G2FKv16HaUBFhGishJDseJDzj6h/NkAfcTnXamtxus9l+6VpgJ2QzBkyXwY88rARMvI/rMro/5O8WPHoZ7kCug4ILknVA4CVNxFWxHR9XHGfzmqcOibqsC0xMjOYYdYRZY8plJZzdZHXwu6n+jhpVMCGRs8tOv1vZu3bHksxO1+sO7kDvLgjwwoK/jZyVJAerlUI+nRX7Avqk0Dnu4wUZ7xkG95WdT0WxCeC3czlSgk7dm+3oSeKFEuSx8FCvkxCFLoBg/ANDR7LiCOaL/KQLupandXNjHOzo5ZTPnB8ZJcMBBD3xE4Y587CRC7K2GgASW3LJL4EKfyKsBDGiSOwxXOcaourB2GbIy7vI9+/ZDKgykB6z+Y6fnwb47xOcGEkdHdz+NnQnUrnekja7B+iWeQzoZel7bmb8pS5Sm+dK3WM+JXBWy4N2cP4KR7F4+w8Q0ipMBlnQ4Diw67l8/D2vhwo+dGV0rgj0J47EYNkdZoTAewOMvwFRiruXegnQPoN0nHdCamib9pfrVEAWALOxreXlvxiC3"
+ }
 });

@@ -14,8 +14,81 @@
 
 const SUBJECTS = [];
 function addSubject(s) {
-  s.questions.forEach((q, i) => { if (q.id == null) q.id = s.id + "-" + (i + 1); q.id = String(q.id); });
+  if (s.questions) prepQuestions(s);
   SUBJECTS.push(s);
+}
+function prepQuestions(s) {
+  s.questions.forEach((q, i) => { if (q.id == null) q.id = s.id + "-" + (i + 1); q.id = String(q.id); });
+}
+
+// ---------- password lock ----------
+// A locked subject carries `locked: { salt, iv, data }` instead of `questions`.
+// The questions are AES-GCM encrypted with a key made from the site password
+// (PBKDF2, SHA-256), so they can't be read from the repo without the password.
+// tools/lock.js produces these files.
+const LOCK_KEY = "practice-quizzes-key";
+const ITER = 250000;
+const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const unb64 = (u) => btoa(String.fromCharCode(...new Uint8Array(u)));
+const lockedSubjects = () => SUBJECTS.filter((s) => s.locked && !s.questions);
+
+async function deriveRaw(password, salt) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  return crypto.subtle.deriveBits({ name: "PBKDF2", salt: b64(salt), iterations: ITER, hash: "SHA-256" }, base, 256);
+}
+async function unlockWith(raw) {
+  const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+  for (const s of lockedSubjects()) {
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(s.locked.iv) }, key, b64(s.locked.data));
+    s.questions = JSON.parse(new TextDecoder().decode(plain));
+    prepQuestions(s);
+  }
+}
+async function tryRemembered() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(LOCK_KEY) || sessionStorage.getItem(LOCK_KEY)); } catch (e) {}
+  if (!saved) return false;
+  try { await unlockWith(b64(saved.key)); return true; }
+  catch (e) { forgetKey(); return false; }
+}
+function forgetKey() {
+  try { localStorage.removeItem(LOCK_KEY); sessionStorage.removeItem(LOCK_KEY); } catch (e) {}
+}
+function showLock(onDone) {
+  $("#lock").hidden = true;
+  app().innerHTML = `
+    <form class="card lockcard" id="lockform">
+      <div class="lockicon">🔒</div>
+      <h2>This site is locked</h2>
+      <p class="muted">Enter the password to open the practice quizzes.</p>
+      <input type="password" id="pw" placeholder="Password" autocomplete="current-password" autofocus>
+      <label class="small"><input type="checkbox" id="remember" checked> Keep me unlocked on this device</label>
+      <button class="primary" id="unlock">Unlock</button>
+      <div id="pwmsg" class="small"></div>
+    </form>`;
+  $("#pw").focus();
+  $("#lockform").onsubmit = async (e) => {
+    e.preventDefault();
+    const pw = $("#pw").value;
+    if (!pw) return;
+    $("#unlock").disabled = true; $("#pwmsg").textContent = "Checking…"; $("#pwmsg").className = "small muted";
+    try {
+      const raw = await deriveRaw(pw, lockedSubjects()[0].locked.salt);
+      await unlockWith(raw);
+      const store = $("#remember").checked ? localStorage : sessionStorage;
+      try { store.setItem(LOCK_KEY, JSON.stringify({ key: unb64(raw) })); } catch (e) {}
+      onDone();
+    } catch (err) {
+      $("#unlock").disabled = false;
+      $("#pwmsg").textContent = "Wrong password. Try again."; $("#pwmsg").className = "small error";
+      $("#pw").select();
+    }
+  };
+}
+function lockNow() {
+  forgetKey();
+  location.hash = "";
+  location.reload();
 }
 
 // ---------- saved state (browser localStorage) ----------
@@ -75,8 +148,9 @@ function applyTheme() {
 
 // ---------- routing ----------
 let timerHandle = null;
-function start() {
+async function start() {
   load(); applyTheme();
+  $("#lock").onclick = lockNow;
   $("#theme").onclick = () => { S.dark = document.documentElement.dataset.theme !== "dark"; save(); applyTheme(); };
   $("#data").onclick = showDataModal;
   applySound();
@@ -88,10 +162,17 @@ function start() {
     const a = e.target.closest('a[href^="#"]');
     if (a && a.getAttribute("href") === (location.hash || "#")) { e.preventDefault(); route(); }
   });
+  const hasLock = SUBJECTS.some((s) => s.locked);
+  if (lockedSubjects().length && !(await tryRemembered())) {
+    showLock(() => { $("#lock").hidden = false; route(); });
+    return;
+  }
+  $("#lock").hidden = !hasLock;
   route();
 }
 function route() {
   clearInterval(timerHandle);
+  if (lockedSubjects().length) return;
   const s = subj(location.hash.slice(1));
   if (s) showDashboard(s);
   else if (SUBJECTS.length === 1 && !location.hash) location.replace("#" + SUBJECTS[0].id);
