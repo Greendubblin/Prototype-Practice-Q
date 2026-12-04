@@ -247,13 +247,18 @@ function showDashboard(s) {
   const customExam = !EXAM_TIMES.includes(+pr.examTime);
   const ses = S.session && S.session.subject === s.id && !S.session.done ? S.session : null;
 
+  // Small circular ring showing "done of n" answered (past exams and topics).
+  const ring = (done, n) => {
+    const f = n ? done / n : 0, label = `${done} of ${n}`;
+    return `<span class="ring${label.length > 7 ? " long" : ""}" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" class="rt"/><circle cx="18" cy="18" r="15.5" class="rf" pathLength="100" stroke-dasharray="${(f * 100).toFixed(2)} 100"/></svg><span>${label.length > 8 ? `${done}<br>of ${n}` : label}</span></span>`;
+  };
   const deck = (key, title, sub, n, list) => {
     // Past exams and topics show answered / total and a progress bar along the bottom.
     const done = list ? list.filter((q) => p[q.id]).length : 0;
     const btn = `
     <button class="card deck" data-deck="${esc(key)}" ${n ? "" : "disabled"}>
-      <strong>${esc(title)}</strong>${sub ? `<span class="muted">${esc(sub)}</span>` : ""}<span class="badge">${list ? `${done}/${n}` : n}</span>
-      ${list ? `<span class="deckbar" role="progressbar" aria-label="${done} of ${n} answered" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${done}"><span style="width:${n ? (done / n) * 100 : 0}%"></span></span>` : ""}
+      <strong>${esc(title)}</strong>${sub ? `<span class="muted">${esc(sub)}</span>` : ""}${list ? ring(done, n) : `<span class="badge">${n}</span>`}
+      ${list ? `<span class="deckbar" role="progressbar" aria-label="${done} of ${n} answered" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${done}">${Array.from({ length: 6 }, (_, k) => `<span><b style="width:${n ? Math.max(0, Math.min(1, (done / n) * 6 - k)) * 100 : 0}%"></b></span>`).join("")}</span>` : ""}
     </button>`;
     if (!list) return btn;
     // Past exams and topics get a small ⋮ menu (reset progress), kept apart from the deck to avoid misclicks.
