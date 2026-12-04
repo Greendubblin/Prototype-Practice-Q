@@ -1,12 +1,14 @@
 :root, :root[data-theme="light"] {
-  --bg: #f6f6f8; --card: #fff; --text: #1d1d24; --muted: #6a6a75; --accent: #b3261e;
-  --accent-soft: #fbe9e7; --border: #e0e0e6; --ok: #e3f4e6; --ok-b: #2e7d32;
-  --bad: #fbe4e4; --bad-b: #c62828; --warn: #fff4d6; --warn-b: #b7791f; --info: #eef3fb; --info-b: #3b6fb6;
+  --bg: #fff8f3; --card: #fff; --text: #2b2140; --muted: #7a6f8a; --accent: #ff5a5f;
+  --accent-soft: #ffe8e6; --border: #f1e4dc; --ok: #dcfce7; --ok-b: #16a34a;
+  --bad: #ffe4e6; --bad-b: #e11d48; --warn: #fef3c7; --warn-b: #f59e0b; --info: #e0f2fe; --info-b: #0ea5e9;
+  --t1: #ffe8e6; --t1b: #ff5a5f; --t2: #d1fae5; --t2b: #10b981; --t3: #fef3c7; --t3b: #f59e0b; --t4: #ede9fe; --t4b: #8b5cf6;
 }
 :root[data-theme="dark"] {
-  --bg: #121216; --card: #1e1e25; --text: #ececf1; --muted: #a0a0ab; --accent: #ef6b62;
-  --accent-soft: #3a1f1d; --border: #34343f; --ok: #1b3720; --ok-b: #66bb6a;
-  --bad: #3e1d1d; --bad-b: #ef5350; --warn: #3a2f14; --warn-b: #e2b04a; --info: #1b2537; --info-b: #7fa7e0;
+  --bg: #1a1633; --card: #251f45; --text: #f4f1ff; --muted: #b3abd0; --accent: #ff7a7f;
+  --accent-soft: #4a2440; --border: #3a3366; --ok: #173a2c; --ok-b: #34d399;
+  --bad: #4a1d2c; --bad-b: #fb7185; --warn: #43341a; --warn-b: #fbbf24; --info: #17344d; --info-b: #38bdf8;
+  --t1: #4a2440; --t1b: #ff7a7f; --t2: #173a2c; --t2b: #34d399; --t3: #43341a; --t3b: #fbbf24; --t4: #33285e; --t4b: #a78bfa;
 }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
@@ -126,3 +128,29 @@ header button { white-space: nowrap; }
 .hero .stats { margin: 16px 0 0; }
 .hero .stat { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
 .hero .stat span { color: var(--muted); font-size: 0.85rem; }
+
+/* Lively touches: warm background, colorful stat tiles, friendly shapes */
+body { background: radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--t3) 70%, transparent) 0, transparent 40%),
+  radial-gradient(circle at 100% 30%, color-mix(in srgb, var(--t4) 60%, transparent) 0, transparent 35%), var(--bg); background-attachment: fixed; }
+h1 { font-weight: 800; }
+h1::before { content: "🩸 "; }
+.card { border-radius: 16px; box-shadow: 0 2px 8px rgba(120, 80, 60, .06); }
+button, .button { border-radius: 12px; }
+button.primary { box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 35%, transparent); font-weight: 600; }
+.hero { border-radius: 22px; border-top: 5px solid var(--accent); box-shadow: 0 6px 20px rgba(120, 80, 60, .08); }
+.hero .big { font-weight: 800; }
+.hero .stat { border-width: 0; }
+.hero .stat b { font-size: 1.5rem; }
+.hero .stat:nth-child(1) { background: var(--t1); } .hero .stat:nth-child(1) b { color: var(--t1b); }
+.hero .stat:nth-child(2) { background: var(--t2); } .hero .stat:nth-child(2) b { color: var(--t2b); }
+.hero .stat:nth-child(3) { background: var(--t3); } .hero .stat:nth-child(3) b { color: var(--t3b); }
+.hero .stat:nth-child(4) { background: var(--t4); } .hero .stat:nth-child(4) b { color: var(--t4b); }
+.decks .deck:nth-child(4n+2) .badge { background: var(--t2); color: var(--t2b); }
+.decks .deck:nth-child(4n+3) .badge { background: var(--t3); color: var(--t3b); }
+.decks .deck:nth-child(4n+4) .badge { background: var(--t4); color: var(--t4b); }
+.deck:hover:not(:disabled), .opt:hover:not(:disabled) { transform: translateY(-2px); }
+.deck, .opt { transition: transform .12s ease, border-color .15s ease; }
+.opt.correct { animation: pop .3s ease; }
+@keyframes pop { 50% { transform: scale(1.02); } }
+.score { font-weight: 800; }
+@media (max-width: 600px) { h1 { font-size: 1rem; white-space: nowrap; } header { gap: 6px; } }
