@@ -350,3 +350,17 @@ body:has(.quizbar) .about { display: none; }
 .review.answers .opt.correct { background: var(--ok); border-color: var(--ok-b); font-weight: 600; animation: none; }
 .review.answers .opt .tick { margin-left: auto; font-style: normal; font-weight: 800; color: var(--ok-b); }
 .review-foot { margin: 8px 0 4px; }
+/* past exam and topic cards: label, big title, "N items" pill, practiced line, thin progress bar */
+.pwrap .deck.pcard { text-align: left; display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 14px 16px 16px; padding-right: 16px; border: 1.5px solid var(--accent); border-radius: 16px; background: var(--card); }
+.examgroup .pwrap .deck.pcard { background: var(--card); }
+.pcard .plabel { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); padding-right: 130px; }
+.pcard .ptitle { font-size: 1.15rem; font-weight: 800; line-height: 1.25; padding-right: 8px; margin-bottom: 4px; }
+.pcard .pmeta { display: flex; justify-content: space-between; gap: 10px; font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pcard .pbar { display: block; height: 5px; border-radius: 99px; background: var(--accent-soft); overflow: hidden; }
+.pcard .pbar i { display: block; height: 100%; min-width: 0; border-radius: 99px; background: var(--accent); transition: width .3s ease; }
+.pwrap .pill { position: absolute; top: 10px; right: 48px; padding: 3px 10px; border-radius: 99px; background: var(--accent-soft); color: var(--text); font-size: .78rem; font-weight: 700; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
+.pwrap .more, .deckwrap.pwrap .more { top: 6px; transform: none; }
+.deckwrap.pwrap button.more:active { transform: scale(.92); }
+.decks:has(.pwrap) { grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
+.pcard > * { align-self: stretch !important; grid-row: auto !important; }
+.pcard .pmeta { margin-top: auto; }

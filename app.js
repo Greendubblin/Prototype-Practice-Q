@@ -237,8 +237,10 @@ function examGroups(exams) {
     const name = m ? m[1].replace(/\s+/, " ") : "";
     if (!groups.has(name)) groups.set(name, []);
     const rest = m ? m[2] : e, t = Date.parse(rest);
-    // Lloyd asked for the year only, e.g. "2025" instead of "February 5, 2025".
-    groups.get(name).push({ exam: e, label: isNaN(t) ? rest : String(new Date(t).getFullYear()), t });
+    // Lloyd asked for the academic year (June start), e.g. Nov 2016 or Feb 2017 -> "Academic Year 2016–2017".
+    const d = new Date(t), y = d.getFullYear() - (d.getMonth() < 5 ? 1 : 0);
+    const span = /(\d{4})\s*[–—-]\s*(\d{4})/.exec(rest); // e.g. "2023–2024 school year (no exact date)"
+    groups.get(name).push({ exam: e, label: !isNaN(t) ? `Academic Year ${y}–${y + 1}` : span ? `Academic Year ${span[1]}–${span[2]}` : rest, t });
   }
   // Two exams of the same quiz in one year get "2025 (1)", "2025 (2)", oldest first.
   for (const items of groups.values()) {
@@ -266,21 +268,24 @@ function showDashboard(s) {
   const customExam = !EXAM_TIMES.includes(+pr.examTime);
   const ses = S.session && S.session.subject === s.id && !S.session.done ? S.session : null;
 
-  // Small circular ring showing "done of n" answered (past exams and topics).
-  const ring = (done, n) => {
-    const f = n ? done / n : 0, label = `${done} of ${n}`;
-    return `<span class="ring${label.length > 7 ? " long" : ""}" role="img" aria-label="${done} of ${n} answered"><svg aria-hidden="true" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" class="rt"/><circle cx="18" cy="18" r="15.5" class="rf" pathLength="100" stroke-dasharray="${(f * 100).toFixed(2)} 100"/></svg><span>${label.length > 8 ? `${done}<br>of ${n}` : label}</span></span>`;
-  };
-  const deck = (key, title, sub, n, list) => {
-    // Past exams and topics show answered / total as a small ring.
-    const done = list ? list.filter((q) => p[q.id]).length : 0;
-    const btn = `
+  const deck = (key, title, sub, n) => `
     <button class="card deck" data-deck="${esc(key)}" ${n ? "" : "disabled"}>
-      <strong>${esc(title)}</strong>${sub ? `<span class="muted">${esc(sub)}</span>` : ""}${list ? ring(done, n) : `<span class="badge">${n}</span>`}
+      <strong>${esc(title)}</strong>${sub ? `<span class="muted">${esc(sub)}</span>` : ""}<span class="badge">${n}</span>
     </button>`;
-    if (!list) return btn;
-    // Past exams and topics get a small ⋮ menu (reset progress), kept apart from the deck to avoid misclicks.
-    return `<div class="deckwrap">${btn}<button class="more" data-more="${esc(key)}" title="More options" aria-label="More options for ${esc(title)}">${KEBAB}</button></div>`;
+  // Past exam and topic cards: small label, big title, "N items" pill, practiced/flagged line, percent and a thin bar.
+  const pcard = (key, label, title, list) => {
+    const n = list.length, done = list.filter((q) => p[q.id]).length, flagged = list.filter((q) => q.caveat).length;
+    const f = n ? Math.round(done / n * 100) : 0;
+    return `<div class="deckwrap pwrap">
+      <button class="card deck pcard" data-deck="${esc(key)}" ${n ? "" : "disabled"}>
+        <span class="plabel">${esc(label)}</span>
+        <strong class="ptitle">${esc(title)}</strong>
+        <span class="pmeta"><span>${done}/${n} practiced${flagged ? ` • ⚠ ${flagged} flagged` : ""}</span><span>${f}%</span></span>
+        <span class="pbar"><i style="width:${f}%"></i></span>
+      </button>
+      <span class="pill">${n} items</span>
+      <button class="more" data-more="${esc(key)}" title="More options" aria-label="More options for ${esc(title)}">${KEBAB}</button>
+    </div>`;
   };
   const examQs = (e) => qs.filter((q) => q.exam === e), topicQs = (t) => qs.filter((q) => q.topic === t);
 
@@ -332,10 +337,10 @@ function showDashboard(s) {
     </div>
     ${exams.length ? `<h3>Past exams</h3>${examGroups(exams).map((g) => g.name
       ? `<details class="examgroup"><summary><span>${esc(g.name)}</span><span class="muted small">${g.items.length} exam${g.items.length === 1 ? "" : "s"} · ${g.items.reduce((n, it) => n + qs.filter((q) => q.exam === it.exam).length, 0)} questions</span></summary>
-          <div class="decks">${g.items.map((it) => deck("exam:" + it.exam, it.label, "", examQs(it.exam).length, examQs(it.exam))).join("")}</div></details>`
-      : `<div class="decks">${g.items.map((it) => deck("exam:" + it.exam, it.label, "", examQs(it.exam).length, examQs(it.exam))).join("")}</div>`).join("")}` : ""}
+          <div class="decks">${g.items.map((it) => pcard("exam:" + it.exam, g.name === "Other" ? "Past exam" : g.name, it.label, examQs(it.exam))).join("")}</div></details>`
+      : `<div class="decks">${g.items.map((it) => pcard("exam:" + it.exam, "Past exam", it.label, examQs(it.exam))).join("")}</div>`).join("")}` : ""}
     ${topics.length ? `<h3>Study by topic</h3><details class="examgroup"><summary><span>Topics</span><span class="muted small">${topics.length} topic${topics.length === 1 ? "" : "s"} · ${qs.filter((q) => q.topic).length} questions</span></summary>
-      <div class="decks">${topics.map((t) => deck("topic:" + t, t, "Topic drill", topicQs(t).length, topicQs(t))).join("")}</div></details>` : ""}
+      <div class="decks">${topics.map((t) => pcard("topic:" + t, "Topic", t, topicQs(t))).join("")}</div></details>` : ""}
   `;
 
   const readPrefs = () => {
