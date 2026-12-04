@@ -303,7 +303,7 @@ button.more { margin: 0; padding: 4px 10px; min-width: 36px; font-size: 1.1rem; 
 button.more:hover, button.more:focus-visible { color: var(--text); }
 /* the ⋮ sits inside the deck's box, right of the count */
 .deckwrap { position: relative; display: grid; }
-.deckwrap .deck { min-width: 0; padding-right: 48px; align-items: center; min-height: 100%; }
+.deckwrap .deck { min-width: 0; padding-right: 50px; column-gap: 12px; align-items: center; min-height: 100%; }
 .deckwrap .more { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; min-width: 36px; min-height: 36px; padding: 0; }
 .deckwrap .more:hover { background: var(--accent-soft); }
 #popmenu { position: absolute; z-index: 30; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.15); padding: 6px; display: flex; flex-direction: column; min-width: 220px; max-width: calc(100vw - 16px); }
@@ -331,14 +331,10 @@ button.more:active { transform: scale(.92); }
 /* Inter everywhere: form controls and dialogs don't inherit fonts by default */
 button, input, select, textarea, optgroup, option, label, #popmenu, #modal, dialog { font-family: inherit; }
 
-/* answered-progress bar along the bottom of past exam and topic boxes */
-.deckwrap .deck { position: relative; overflow: hidden; padding-bottom: 16px; }
-.deckbar { position: absolute; left: 14px; right: 14px; bottom: 8px; height: 5px; display: flex; gap: 5px; }
-.deckbar > span { flex: 1; height: 100%; border-radius: 99px; background: var(--accent-soft); overflow: hidden; }
-.deckbar > span > b { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width .3s ease; }
 .deckwrap .badge { font-variant-numeric: tabular-nums; }
 /* small "x of n" progress ring on past exam and topic boxes */
-.deck .ring { grid-column: 2; grid-row: 1 / span 2; align-self: center; position: relative; width: 48px; height: 48px; display: grid; place-items: center; }
+.deck .ring { grid-column: 2; grid-row: 1 / span 2; align-self: center; position: relative; width: 44px; height: 44px; margin: -4px 0; display: grid; place-items: center; }
+.deckwrap .deck > strong:not(:has(+ .muted)) { grid-row: 1 / span 2; align-self: center; }
 .ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 .ring circle { fill: none; stroke-width: 3; }
 .ring .rt { stroke: var(--accent-soft); }
