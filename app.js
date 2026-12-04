@@ -134,7 +134,9 @@ const app = () => $("#app");
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const L = (k) => String.fromCharCode(65 + k);
-const fmt = (s) => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+const fmt = (s) => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${String(m).padStart(2, "0")}:${x}`; };
+const fmtLong = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return [h && h + " h", (h || m) && m + " min", (x || !(h || m)) && x + " s"].filter(Boolean).join(" "); };
+const EXAM_TIMES = [0, 10, 15, 20, 30, 45, 60, 90, 120, 180];
 const pct = (a, b) => (b ? Math.round((a / b) * 100) + "%" : "—");
 const subj = (id) => SUBJECTS.find((s) => s.id === id);
 const byId = (s, id) => s.questions.find((q) => q.id === id);
@@ -214,7 +216,8 @@ function showDashboard(s) {
   const saved = qs.filter((q) => isMarked(s.id, q.id));
   const exams = uniq(qs.map((q) => q.exam)).sort().reverse();
   const topics = uniq(qs.map((q) => q.topic)).sort();
-  const pr = Object.assign({ mode: "practice", shufQ: true, shufC: false, limit: "all", timer: 60 }, S.prefs);
+  const pr = Object.assign({ mode: "practice", shufQ: true, shufC: false, limit: "all", timer: 60, examTime: 0 }, S.prefs);
+  const customExam = !EXAM_TIMES.includes(+pr.examTime);
   const ses = S.session && S.session.subject === s.id && !S.session.done ? S.session : null;
 
   const deck = (key, title, sub, n) => `
@@ -249,7 +252,12 @@ function showDashboard(s) {
         <label>Items <select id="limit">${["all", 10, 25, 50, 100].map((v) => `<option value="${v}" ${String(pr.limit) === String(v) ? "selected" : ""}>${v === "all" ? "All" : v}</option>`).join("")}</select></label>
         <label>Timer per item <select id="timer">${[45, 60, 90, 0].map((v) => `<option value="${v}" ${+pr.timer === v ? "selected" : ""}>${v ? v + "s" : "Untimed"}</option>`).join("")}</select></label>
       </div>
-      <p class="muted small">The timer applies in quiz mode only.</p>
+      <p class="muted small">The timer per item applies in quiz mode only.</p>
+      <div class="row examtime">
+        <label>⏱ Whole-exam timer <select id="examTime">${EXAM_TIMES.map((v) => `<option value="${v}" ${!customExam && +pr.examTime === v ? "selected" : ""}>${v ? (v >= 60 && v % 60 === 0 ? v / 60 + (v === 60 ? " hour" : " hours") : v + " min") : "Off"}</option>`).join("")}<option value="custom" ${customExam ? "selected" : ""}>Custom…</option></select></label>
+        <label id="customWrap" ${customExam ? "" : "hidden"}><input type="number" id="examCustom" min="1" max="600" value="${customExam ? +pr.examTime : 60}"> minutes</label>
+      </div>
+      <p class="muted small">Counts down while you answer and review, in both modes. When time runs out, the session is submitted automatically.</p>
     </div>
     <div class="card search">
       <input id="q" type="search" placeholder="Search questions, e.g. 'troponin'">
@@ -270,6 +278,7 @@ function showDashboard(s) {
     S.prefs = {
       mode: $("#mode .on").dataset.v, shufQ: $("#shufQ").checked, shufC: $("#shufC").checked,
       limit: $("#limit").value, timer: +$("#timer").value,
+      examTime: $("#examTime").value === "custom" ? Math.min(600, Math.max(1, Math.round(+$("#examCustom").value) || 60)) : +$("#examTime").value,
     };
     save();
     return S.prefs;
@@ -277,7 +286,8 @@ function showDashboard(s) {
   app().querySelectorAll("#mode button").forEach((b) => b.onclick = () => {
     app().querySelectorAll("#mode button").forEach((x) => x.classList.toggle("on", x === b)); readPrefs();
   });
-  ["#shufQ", "#shufC", "#limit", "#timer"].forEach((id) => $(id).onchange = readPrefs);
+  ["#shufQ", "#shufC", "#limit", "#timer", "#examCustom"].forEach((id) => $(id).onchange = readPrefs);
+  $("#examTime").onchange = () => { $("#customWrap").hidden = $("#examTime").value !== "custom"; readPrefs(); };
   if ($("#all-subj")) $("#all-subj").onclick = (e) => { e.preventDefault(); location.hash = ""; showHome(); };
   if (ses) {
     $("#resume").onclick = () => runSession(s);
@@ -321,6 +331,7 @@ function newSession(s, list, label, pr) {
   S.session = {
     subject: s.id, label, mode: pr.mode, timer: pr.mode === "quiz" ? pr.timer : 0,
     order, choices, answers: {}, locked: {}, timeLeft: {}, index: 0, elapsed: 0, done: false,
+    examLimit: (+pr.examTime || 0) * 60,
     settings: pr,
   };
   save();
@@ -349,7 +360,8 @@ function renderQuestion() {
       <a href="#${esc(s.id)}" class="muted">← Home</a>
       <span class="muted">${esc(ses.label)}</span>
       <span class="spacer"></span>
-      <span id="clock" class="clock">${ses.timer ? fmt(ses.timeLeft[id]) : fmt(ses.elapsed)}</span>
+      ${ses.examLimit ? `<span id="examclock" class="clock exam ${ses.examLimit - ses.elapsed <= 300 ? "low" : ""}" title="Time left for the whole exam">⏱ ${fmt(ses.examLimit - ses.elapsed)}</span>` : ""}
+      ${ses.timer || !ses.examLimit ? `<span id="clock" class="clock" ${ses.timer ? 'title="Time left for this item"' : ""}>${ses.timer ? fmt(ses.timeLeft[id]) : fmt(ses.elapsed)}</span>` : ""}
       <span class="muted">${answeredCount} / ${ses.order.length}</span>
       <button id="gridbtn" class="small">Grid</button>
       <button id="submit" class="small primary">${practice ? "Finish" : "Submit quiz"}</button>
@@ -398,6 +410,13 @@ function renderQuestion() {
   if (fig) fig.onclick = () => openLightbox(q.image);
 
   timerHandle = setInterval(() => {
+    ses.elapsed++;
+    if (ses.examLimit) {
+      const left = ses.examLimit - ses.elapsed;
+      $("#examclock").textContent = "⏱ " + fmt(left);
+      $("#examclock").classList.toggle("low", left <= 300);
+      if (left <= 0) { clearInterval(timerHandle); ses.timeUp = true; reallyFinish(); return; }
+    }
     if (ses.timer) {
       if (ses.locked[id] || ses.answers[id] != null) return;
       ses.timeLeft[id] = Math.max(0, ses.timeLeft[id] - 1);
@@ -407,8 +426,8 @@ function renderQuestion() {
         ses.locked[id] = true; save();
         ses.index + 1 < ses.order.length ? go(ses.index + 1) : finish();
       }
-    } else {
-      ses.elapsed++; $("#clock").textContent = fmt(ses.elapsed);
+    } else if (!ses.examLimit) {
+      $("#clock").textContent = fmt(ses.elapsed);
     }
     if (ses.elapsed % 5 === 0) save();
   }, 1000);
@@ -490,7 +509,9 @@ function showResults(s, ses, filter) {
   app().innerHTML = `
     <div class="card result">
       <div class="muted">Session complete · ${esc(ses.label)}</div>
+      ${ses.timeUp ? `<div class="card banner timeup"><strong>⏱ Time's up!</strong> <span class="muted">Your answers were submitted automatically.</span></div>` : ""}
       <div class="score">${pct(correct, rows.length)}</div>
+      <div class="timetaken">Time taken: <b>${fmtLong(Math.min(ses.elapsed, ses.examLimit || Infinity))}</b>${ses.examLimit ? ` <span class="muted">of ${fmtLong(ses.examLimit)}</span>` : ""}${Object.keys(ses.answers).length ? ` <span class="muted">· about ${fmtLong(ses.elapsed / Math.max(1, Object.keys(ses.answers).length))} per answered item</span>` : ""}</div>
       <div class="stats">
         <div class="stat"><span class="muted">Correct</span><b>${correct}</b></div>
         <div class="stat"><span class="muted">Wrong</span><b>${wrong}</b></div>
