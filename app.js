@@ -135,7 +135,7 @@ const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const L = (k) => String.fromCharCode(65 + k);
 const fmt = (s) => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${String(m).padStart(2, "0")}:${x}`; };
-const fmtLong = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return [h && h + " h", (h || m) && m + " min", (x || !(h || m)) && x + " s"].filter(Boolean).join(" "); };
+const fmtLong = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return [h && h + " h", m && m + " min", (x || !(h || m)) && x + " s"].filter(Boolean).join(" "); };
 const EXAM_TIMES = [0, 10, 15, 20, 30, 45, 60, 90, 120, 180];
 const pct = (a, b) => (b ? Math.round((a / b) * 100) + "%" : "—");
 const subj = (id) => SUBJECTS.find((s) => s.id === id);
