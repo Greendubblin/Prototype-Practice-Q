@@ -195,3 +195,80 @@ input[type=checkbox] { accent-color: var(--accent); }
 .tbar i.hi { background: var(--ok-b); } .tbar i.mid { background: var(--warn-b); } .tbar i.lo { background: var(--bad-b); }
 .tpct { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 0.9rem; }
 @media (max-width: 600px) { .mock-head button { width: 100%; } .topics .trow { grid-template-columns: 1fr auto; } .tbar { grid-column: 1 / -1; grid-row: 2; } }
+
+/* ---------- Auto-fit for phones and tablets ---------- */
+html { -webkit-text-size-adjust: 100%; }
+body { overflow-x: hidden; }
+img { max-width: 100%; }
+.qtext, .opt span, .hit, .deck strong { overflow-wrap: anywhere; }
+.opt span { min-width: 0; }
+/* Long question lists: the jump grid scrolls inside its own box */
+#grid .gridcells { max-height: 40vh; overflow-y: auto; padding: 6px 4px 2px; overscroll-behavior: contain; }
+/* Touch screens: no hover lift, no keyboard hint */
+@media (hover: none) {
+  .deck:hover:not(:disabled), .opt:hover:not(:disabled), .subject:hover { transform: none; }
+  .keys { display: none; }
+}
+@media (max-width: 760px) {
+  main { padding: 12px; }
+  .decks { grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); }
+  .subjects { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  header { padding: 8px 10px; }
+  header button.small { padding: 6px 8px; min-height: 38px; min-width: 38px; }
+  #home-link { min-width: 0; overflow: hidden; }
+  h1 { overflow: hidden; text-overflow: ellipsis; }
+  .card { padding: 14px; }
+  .hero { padding: 16px; border-radius: 18px; }
+  .hero .big { font-size: 1.25rem; }
+  .hero .title-row { flex-wrap: wrap; }
+  .hero .stat b { font-size: 1.25rem; }
+  .stats { gap: 8px; }
+  /* comfortable tap targets; 16px inputs stop iPhone auto-zoom */
+  button, .button { min-height: 44px; }
+  button.small { min-height: 38px; }
+  select, input[type=search], input[type=number], input[type=password], #examCustom { font-size: 16px; min-height: 42px; }
+  label { min-height: 36px; }
+  .row { gap: 8px 14px; }
+  .deck { padding: 12px 14px; }
+  /* quiz screen */
+  .quizbar { gap: 6px 8px; }
+  .quizbar > .muted:nth-child(2) { flex: 1 1 100%; order: 10; font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .quizbar .spacer { display: none; }
+  .quizbar #submit { margin-left: auto; }
+  .qhead { align-items: flex-start; }
+  .qhead .muted { font-size: .85rem; }
+  .star-btn { min-height: 44px; min-width: 44px; }
+  .qtext { font-size: 1rem; }
+  .opt { padding: 12px; min-height: 48px; }
+  .nav button { flex: 1; }
+  .nav .spacer { display: none; }
+  .cell { width: 40px; height: 38px; min-height: 0; }
+  .gridcells { justify-content: space-between; }
+  #grid .gridcells::after { content: ""; flex: auto; }
+  .legend .cell { width: 14px; height: 14px; }
+  /* results and review */
+  .score { font-size: 2.4rem; }
+  .result .row button { flex: 1 1 140px; }
+  .mockhist table { font-size: .9rem; }
+  #modal { padding: 12px; }
+  #modal .card { max-height: 90vh; overflow-y: auto; }
+  .lockcard { margin: 24px auto; }
+}
+@media (max-width: 360px) {
+  h1 { font-size: .92rem; }
+  h1::before { content: ""; }
+  header { gap: 4px; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .hero .stat { padding: 8px 10px; }
+  .cell { width: 36px; }
+}
+.button { display: inline-flex; align-items: center; justify-content: center; }
+@media (max-width: 600px) { .result .row .button { flex: 1 1 140px; } .seg.tabs button { flex: 1 1 auto; } }
+@media (max-width: 600px) {
+  .quizbar { font-size: .9rem; gap: 6px; }
+  .quizbar button.small { padding: 6px 10px; }
+  .quizbar .clock.exam { padding: 2px 8px; }
+  .legend > span:not(.cell) { white-space: nowrap; }
+}
