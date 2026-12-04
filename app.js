@@ -153,7 +153,7 @@ async function start() {
   if (SUBJECTS.length > 1 && location.hash) history.replaceState(null, "", location.pathname + location.search);
   load(); applyTheme();
   $("#lock").onclick = lockNow;
-  $("#theme").onclick = () => { S.dark = document.documentElement.dataset.theme !== "dark"; save(); applyTheme(); if (rain) sizeRain(); };
+  $("#theme").onclick = () => { S.dark = document.documentElement.dataset.theme !== "dark"; save(); applyTheme();  };
   $("#data").onclick = showDataModal;
   applySound();
   $("#sound").onclick = () => { S.sound = S.sound === false; save(); applySound(); if (S.sound) playCorrect(); };
@@ -182,75 +182,97 @@ function route() {
 }
 
 // ---------- home: list of subjects ----------
-// "Digital rain" background, shown only on the subject picker.
+// ECG monitor background, shown only on the subject picker.
 // Drawn on a canvas in code: nothing extra is downloaded.
-let rain = null;
+let ecg = null;
 function setPickerBg(on) {
   document.body.classList.toggle("picker", on);
-  if (!on) { if (rain) { cancelAnimationFrame(rain.raf); rain.raf = 0; } return; }
-  if (!rain) {
+  if (!on) { if (ecg) { cancelAnimationFrame(ecg.raf); ecg.raf = 0; } return; }
+  if (!ecg) {
     const c = document.createElement("canvas");
     c.id = "bg"; c.setAttribute("aria-hidden", "true");
     document.body.prepend(c);
-    rain = { c, ctx: c.getContext("2d"), drops: [], last: 0, raf: 0 };
-    window.addEventListener("resize", sizeRain);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden && document.body.classList.contains("picker")) startRain(); });
-    sizeRain();
+    ecg = { c, ctx: c.getContext("2d"), raf: 0, last: 0 };
+    window.addEventListener("resize", sizeEcg);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && document.body.classList.contains("picker")) startEcg(); });
+    sizeEcg();
   }
-  startRain();
+  startEcg();
 }
-const RAIN_CHARS = "ECGHbRBCWBCPLTBPQRSTINRMCVMCHAVSA0123456789αβγΔ+−".split("");
-const RAIN_SIZE = 16;
-// Each column falls at its own speed (rows per second): slowest, slower, slow, fast, faster, fastest.
-const RAIN_SPEEDS = [1.2, 2.5, 4, 8, 13, 20];
-const randChar = () => RAIN_CHARS[(Math.random() * RAIN_CHARS.length) | 0];
-function newDrop(rows, first) {
-  return {
-    y: first ? Math.random() * rows : -Math.random() * rows * 0.5,
-    speed: RAIN_SPEEDS[(Math.random() * RAIN_SPEEDS.length) | 0] * (0.85 + Math.random() * 0.3),
-    len: 10 + ((Math.random() * 14) | 0),
-    chars: Array.from({ length: rows + 30 }, randChar),
-  };
+// One heartbeat, t from 0 to 1: P wave, QRS spike, T wave.
+function beatShape(t) {
+  const g = (c, w, h) => h * Math.exp(-((t - c) ** 2) / (2 * w * w));
+  return g(0.14, 0.025, 0.12) - g(0.29, 0.008, 0.12) + g(0.31, 0.01, 1) - g(0.335, 0.01, 0.25) + g(0.52, 0.045, 0.22);
 }
-function sizeRain() {
-  const { c, ctx } = rain, dpr = Math.min(window.devicePixelRatio || 1, 2);
+function sizeEcg() {
+  const { c, ctx } = ecg, dpr = Math.min(window.devicePixelRatio || 1, 2);
   c.width = innerWidth * dpr; c.height = innerHeight * dpr;
   c.style.width = innerWidth + "px"; c.style.height = innerHeight + "px";
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  rain.rows = Math.ceil(innerHeight / RAIN_SIZE);
-  rain.drops = Array.from({ length: Math.ceil(innerWidth / RAIN_SIZE) }, () => newDrop(rain.rows, true));
+  const w = Math.ceil(innerWidth);
+  // Three leads at different heights, colors and heart rates.
+  ecg.leads = [
+    { y: 0.3, bpm: 72, color: "--accent" },
+    { y: 0.62, bpm: 60, color: "--t2b" },
+    { y: 0.88, bpm: 84, color: "--t4b" },
+  ].map((l) => ({ ...l, vals: new Float32Array(w).fill(NaN), phase: Math.random() }));
+  ecg.x = 0;
 }
-function startRain() {
-  if (rain.raf || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  rain.last = performance.now();
+function startEcg() {
+  if (ecg.raf || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  ecg.last = performance.now();
+  const SPEED = 140; // pixels per second, like paper speed on a monitor
+  const GAP = 40;    // blank space in front of the pen
   const step = (now) => {
-    if (!document.body.classList.contains("picker") || document.hidden) { rain.raf = 0; return; }
-    rain.raf = requestAnimationFrame(step);
-    const dt = Math.min((now - rain.last) / 1000, 0.1);
-    if (dt < 0.04) return; // about 25 frames a second, light on battery
-    rain.last = now;
-    const { ctx, drops, rows } = rain, cs = getComputedStyle(document.documentElement);
+    if (!document.body.classList.contains("picker") || document.hidden) { ecg.raf = 0; return; }
+    ecg.raf = requestAnimationFrame(step);
+    const dt = Math.min((now - ecg.last) / 1000, 0.1);
+    if (dt < 0.033) return; // about 30 frames a second
+    ecg.last = now;
+    const { ctx, leads } = ecg, W = leads[0].vals.length, H = innerHeight;
+    const cs = getComputedStyle(document.documentElement);
     const dark = document.documentElement.dataset.theme === "dark";
-    const base = dark ? 0.6 : 0.42;
-    const head = cs.getPropertyValue("--accent"), tail = cs.getPropertyValue("--t4b");
-    ctx.clearRect(0, 0, innerWidth, innerHeight);
-    ctx.font = `600 ${RAIN_SIZE - 2}px ui-monospace, Menlo, monospace`;
-    drops.forEach((d, i) => {
-      d.y += d.speed * dt;
-      const hy = Math.floor(d.y);
-      if (Math.random() < 0.04) d.chars[(Math.random() * d.chars.length) | 0] = randChar();
-      for (let k = 0; k < d.len; k++) {
-        const r = hy - k;
-        if (r < 0 || r > rows) continue;
-        ctx.globalAlpha = base * (1 - k / d.len);
-        ctx.fillStyle = k === 0 ? head : tail;
-        ctx.fillText(d.chars[r], i * RAIN_SIZE, (r + 1) * RAIN_SIZE);
+    const amp = Math.min(90, H * 0.12);
+    // advance the pen
+    const steps = Math.max(1, Math.round(SPEED * dt));
+    for (let s = 0; s < steps; s++) {
+      ecg.x = (ecg.x + 1) % W;
+      for (const l of leads) {
+        l.phase += l.bpm / 60 / SPEED;
+        if (l.phase >= 1) l.phase -= 1;
+        l.vals[ecg.x] = beatShape(l.phase);
+        for (let g = 1; g <= GAP; g++) l.vals[(ecg.x + g) % W] = NaN;
       }
-      if (hy - d.len > rows) drops[i] = newDrop(rows, false);
-    });
-    ctx.globalAlpha = 1;
+    }
+    ctx.clearRect(0, 0, innerWidth, H);
+    // faint monitor grid
+    ctx.strokeStyle = cs.getPropertyValue("--t1b"); ctx.lineWidth = 1;
+    for (let gx = 0; gx < innerWidth; gx += 25) { ctx.globalAlpha = gx % 125 ? 0.04 : 0.09; ctx.beginPath(); ctx.moveTo(gx + 0.5, 0); ctx.lineTo(gx + 0.5, H); ctx.stroke(); }
+    for (let gy = 0; gy < H; gy += 25) { ctx.globalAlpha = gy % 125 ? 0.04 : 0.09; ctx.beginPath(); ctx.moveTo(0, gy + 0.5); ctx.lineTo(innerWidth, gy + 0.5); ctx.stroke(); }
+    // traces
+    ctx.lineWidth = 2.2; ctx.lineJoin = "round";
+    for (const l of leads) {
+      const base = l.y * H, col = cs.getPropertyValue(l.color);
+      ctx.strokeStyle = col; ctx.globalAlpha = dark ? 0.75 : 0.6;
+      ctx.shadowColor = col; ctx.shadowBlur = dark ? 8 : 4;
+      ctx.beginPath();
+      let pen = false;
+      for (let x = 0; x < W; x++) {
+        const v = l.vals[x];
+        if (Number.isNaN(v)) { pen = false; continue; }
+        const y = base - v * amp;
+        pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        pen = true;
+      }
+      ctx.stroke();
+      // glowing dot at the pen
+      const v = l.vals[ecg.x];
+      ctx.globalAlpha = 1; ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(ecg.x, base - v * amp, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.shadowBlur = 0; ctx.globalAlpha = 1;
   };
-  rain.raf = requestAnimationFrame(step);
+  ecg.raf = requestAnimationFrame(step);
 }
 
 function showHome() {
