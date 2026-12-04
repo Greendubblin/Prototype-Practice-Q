@@ -172,7 +172,7 @@ input[type=checkbox] { accent-color: var(--accent); }
 .tone3 .subj-icon { background: var(--t4); } .tone3 .progress div { background: var(--t4b); }
 .switch { font-weight: 600; white-space: nowrap; color: var(--accent); text-decoration: none; padding: 6px 12px; border-radius: 99px; background: var(--accent-soft); }
 
-/* ECG monitor background on the subject picker */
+/* "Digital rain" background on the subject picker */
 #bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; display: none; }
 body.picker #bg { display: block; }
 body.picker main { position: relative; z-index: 1; }
