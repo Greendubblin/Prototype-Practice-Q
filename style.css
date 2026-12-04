@@ -343,3 +343,10 @@ button, input, select, textarea, optgroup, option, label, #popmenu, #modal, dial
 .ring > span { position: relative; font-size: 8.5px; font-weight: 700; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ring.long > span { font-size: 7.5px; letter-spacing: -.2px; line-height: 1.15; text-align: center; }
 body:has(.quizbar) .about { display: none; }
+
+/* Review answers: read-only scrollable list from a past exam or topic menu */
+.review-head h2 { margin: 10px 0 4px; }
+.review.answers .opt { border: 1px solid var(--border); border-radius: 12px; background: var(--card); align-items: center; }
+.review.answers .opt.correct { background: var(--ok); border-color: var(--ok-b); font-weight: 600; animation: none; }
+.review.answers .opt .tick { margin-left: auto; font-style: normal; font-weight: 800; color: var(--ok-b); }
+.review-foot { margin: 8px 0 4px; }

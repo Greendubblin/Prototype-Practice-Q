@@ -354,7 +354,8 @@ function showDashboard(s) {
   app().querySelectorAll(".deckwrap .more").forEach((b) => b.onclick = () => {
     const key = b.dataset.more, [list] = pick(key), kind = key.startsWith("exam:") ? "past exam" : "topic";
     const done = list.filter((q) => p[q.id]).length;
-    openMenu(b, [{ label: done ? `↺ Reset progress (${done} answered)` : "↺ Reset progress (nothing answered yet)", danger: true, disabled: !done,
+    openMenu(b, [{ label: "📖 Review answers", disabled: !list.length, run: () => showReview(s, list, names[key] || key.slice(key.indexOf(":") + 1), kind) },
+      { label: done ? `↺ Reset progress (${done} answered)` : "↺ Reset progress (nothing answered yet)", danger: true, disabled: !done,
       run: () => confirmReset(s, `${names[key] || key.slice(key.indexOf(":") + 1)}`, kind, list, false) }]);
   });
   $("#subj-more").onclick = () => {
@@ -618,6 +619,40 @@ function showResults(s, ses, filter) {
   if ($("#retry")) $("#retry").onclick = () => newSession(s, missedIds.map((id) => byId(s, id)), "Retry missed", pr);
   $("#retake").onclick = () => newSession(s, ses.order.map((id) => byId(s, id)), ses.label, Object.assign({}, ses.settings, { limit: "all" }));
   if ($("#newmock")) $("#newmock").onclick = () => startMock(s);
+}
+
+// ---------- review answers (read-only, from a past exam or topic menu) ----------
+// Every question of the set as one scrollable list of cards: correct choice
+// highlighted, rationale and any Questionable note shown. Nothing is recorded.
+function showReview(s, list, name, kind) {
+  clearInterval(timerHandle);
+  const back = () => { showDashboard(s); window.scrollTo(0, 0); };
+  const draw = () => {
+    app().innerHTML = `
+    <div class="card review-head">
+      <div class="row"><button id="rv-back">← Back</button><span class="spacer"></span><span class="muted small">${list.length} question${list.length === 1 ? "" : "s"}</span></div>
+      <h2>Review answers · ${esc(name)}</h2>
+      <div class="muted small">${esc(kind === "topic" ? "Topic" : "Past exam")} · Correct answers are highlighted. Just scroll; nothing here is graded or saved.</div>
+    </div>
+    ${list.map((q, i) => `
+      <div class="card review answers">
+        <div class="qhead"><span class="muted">Question ${i + 1}${q.topic && kind !== "topic" ? " · " + esc(q.topic) : ""}</span>
+          <span class="qtools">${edits(s.id)[q.id] ? `<span class="edited">✎ edited</span>` : ""}<button class="star-btn" data-id="${esc(q.id)}" title="Bookmark">${isMarked(s.id, q.id) ? "★" : "☆"}</button><button class="more" data-q="${esc(q.id)}" title="More options" aria-label="More options for this question">${KEBAB}</button></span></div>
+        <p class="qtext">${esc(q.q)}</p>
+        ${q.image ? `<img class="fig" src="${esc(q.image)}" alt="Exam figure" title="Click to enlarge">` : ""}
+        <div class="options">${q.options.map((o, k) => `<div class="opt ${k === q.answer ? "correct" : ""}"><b>${L(k)}</b><span>${esc(o)}</span>${k === q.answer ? `<em class="tick">✓</em>` : ""}</div>`).join("")}</div>
+        ${q.explanation ? `<div class="explanation"><strong>💡 Rationale</strong><p>${esc(q.explanation)}</p></div>` : ""}
+        ${q.caveat ? `<div class="caveat"><strong>⚠ Questionable item</strong><p>${esc(q.caveat)}</p></div>` : ""}
+      </div>`).join("")}
+    <div class="row review-foot"><button id="rv-back2">← Back to dashboard</button><span class="spacer"></span><button id="rv-top">↑ Top</button></div>`;
+    $("#rv-back").onclick = back; $("#rv-back2").onclick = back;
+    $("#rv-top").onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
+    app().querySelectorAll(".review .more").forEach((b) => b.onclick = () => questionMenu(b, s, b.dataset.q, () => { const y = window.scrollY; draw(); window.scrollTo(0, y); }));
+    app().querySelectorAll(".review .star-btn").forEach((b) => b.onclick = () => { toggleMark(s.id, b.dataset.id); b.textContent = isMarked(s.id, b.dataset.id) ? "★" : "☆"; });
+    app().querySelectorAll(".fig").forEach((f) => f.onclick = () => openLightbox(f.getAttribute("src")));
+  };
+  draw();
+  window.scrollTo(0, 0);
 }
 
 // ---------- mock exam ----------
