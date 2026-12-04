@@ -153,7 +153,7 @@ async function start() {
   if (SUBJECTS.length > 1 && location.hash) history.replaceState(null, "", location.pathname + location.search);
   load(); applyTheme();
   $("#lock").onclick = lockNow;
-  $("#theme").onclick = () => { S.dark = document.documentElement.dataset.theme !== "dark"; save(); applyTheme(); };
+  $("#theme").onclick = () => { S.dark = document.documentElement.dataset.theme !== "dark"; save(); applyTheme(); if (rain) sizeRain(); };
   $("#data").onclick = showDataModal;
   applySound();
   $("#sound").onclick = () => { S.sound = S.sound === false; save(); applySound(); if (S.sound) playCorrect(); };
@@ -182,21 +182,57 @@ function route() {
 }
 
 // ---------- home: list of subjects ----------
-// Animated background, shown only on the subject picker.
+// "Digital rain" background, shown only on the subject picker.
+// Drawn on a canvas in code: nothing extra is downloaded.
+let rain = null;
 function setPickerBg(on) {
   document.body.classList.toggle("picker", on);
-  let bg = document.getElementById("bg");
-  if (!on || bg) return;
-  bg = document.createElement("div");
-  bg.id = "bg"; bg.setAttribute("aria-hidden", "true");
-  const icons = ["❤️", "🩸", "🫀", "🩺", "💊", "🧬", "✨", "🔬"];
-  let html = '<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>';
-  for (let i = 0; i < 18; i++) {
-    const size = 16 + Math.random() * 22, dur = 14 + Math.random() * 16;
-    html += `<span class="float" style="left:${Math.random() * 100}%;font-size:${size}px;animation-duration:${dur}s;animation-delay:-${Math.random() * dur}s">${icons[i % icons.length]}</span>`;
+  if (!on) { if (rain) { cancelAnimationFrame(rain.raf); rain.raf = 0; } return; }
+  if (!rain) {
+    const c = document.createElement("canvas");
+    c.id = "bg"; c.setAttribute("aria-hidden", "true");
+    document.body.prepend(c);
+    rain = { c, ctx: c.getContext("2d"), drops: [], last: 0, raf: 0 };
+    window.addEventListener("resize", sizeRain);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && document.body.classList.contains("picker")) startRain(); });
+    sizeRain();
   }
-  bg.innerHTML = html;
-  document.body.prepend(bg);
+  startRain();
+}
+const RAIN_CHARS = "ECGHbRBCWBCPLTBPQRSTINRMCVMCHAVSA0123456789αβγΔ+−".split("");
+const RAIN_SIZE = 16;
+function sizeRain() {
+  const { c, ctx } = rain, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  c.width = innerWidth * dpr; c.height = innerHeight * dpr;
+  c.style.width = innerWidth + "px"; c.style.height = innerHeight + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cols = Math.ceil(innerWidth / RAIN_SIZE);
+  rain.drops = Array.from({ length: cols }, () => Math.random() * -innerHeight / RAIN_SIZE);
+  ctx.fillStyle = getComputedStyle(document.body).getPropertyValue("--bg"); ctx.fillRect(0, 0, innerWidth, innerHeight);
+}
+function startRain() {
+  if (rain.raf || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const step = (now) => {
+    if (!document.body.classList.contains("picker") || document.hidden) { rain.raf = 0; return; }
+    rain.raf = requestAnimationFrame(step);
+    if (now - rain.last < 70) return; // about 14 frames a second: smooth, light on battery
+    rain.last = now;
+    const { ctx, drops } = rain, cs = getComputedStyle(document.documentElement);
+    const dark = document.documentElement.dataset.theme === "dark";
+    ctx.globalAlpha = dark ? 0.12 : 0.1;
+    ctx.fillStyle = cs.getPropertyValue("--bg"); ctx.fillRect(0, 0, innerWidth, innerHeight);
+    ctx.globalAlpha = dark ? 0.55 : 0.4;
+    ctx.font = `600 ${RAIN_SIZE - 2}px ui-monospace, Menlo, monospace`;
+    const head = cs.getPropertyValue("--accent"), tail = cs.getPropertyValue("--t4b");
+    drops.forEach((y, i) => {
+      const ch = RAIN_CHARS[(Math.random() * RAIN_CHARS.length) | 0];
+      ctx.fillStyle = Math.random() < 0.35 ? head : tail;
+      ctx.fillText(ch, i * RAIN_SIZE, y * RAIN_SIZE);
+      drops[i] = y * RAIN_SIZE > innerHeight && Math.random() > 0.97 ? 0 : y + 1;
+    });
+    ctx.globalAlpha = 1;
+  };
+  rain.raf = requestAnimationFrame(step);
 }
 
 function showHome() {
