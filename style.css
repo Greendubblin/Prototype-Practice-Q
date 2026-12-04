@@ -1,12 +1,21 @@
 :root, :root[data-theme="light"] {
-  --bg: #f6f6f8; --card: #fff; --text: #1d1d24; --muted: #6a6a75; --accent: #b3261e;
-  --accent-soft: #fbe9e7; --border: #e0e0e6; --ok: #e3f4e6; --ok-b: #2e7d32;
-  --bad: #fbe4e4; --bad-b: #c62828; --warn: #fff4d6; --warn-b: #b7791f; --info: #eef3fb; --info-b: #3b6fb6;
+  color-scheme: light;
+  --bg: #f8fafc; --card: #ffffff; --card2: #f1f5f9; --text: #0f172a; --muted: #64748b;
+  --accent: #ec4899; --accent2: #8b5cf6; --accent-soft: #fce7f3; --accent-text: #be185d;
+  --border: #e2e8f0; --ok: #ecfdf5; --ok-b: #10b981; --ok-t: #047857;
+  --bad: #fff1f2; --bad-b: #f43f5e; --bad-t: #be123c; --warn: #fffbeb; --warn-b: #fbbf24; --warn-t: #92400e;
+  --info: #f5f3ff; --info-b: #c4b5fd; --info-t: #6d28d9;
+  --grad: linear-gradient(135deg, #ec4899 0%, #8b5cf6 52%, #6366f1 100%);
+  --shadow: 0 1px 2px rgba(15, 23, 42, .06);
 }
 :root[data-theme="dark"] {
-  --bg: #121216; --card: #1e1e25; --text: #ececf1; --muted: #a0a0ab; --accent: #ef6b62;
-  --accent-soft: #3a1f1d; --border: #34343f; --ok: #1b3720; --ok-b: #66bb6a;
-  --bad: #3e1d1d; --bad-b: #ef5350; --warn: #3a2f14; --warn-b: #e2b04a; --info: #1b2537; --info-b: #7fa7e0;
+  color-scheme: dark;
+  --bg: #020617; --card: #0f172a; --card2: #1e293b; --text: #f1f5f9; --muted: #94a3b8;
+  --accent: #f472b6; --accent2: #a78bfa; --accent-soft: rgba(236, 72, 153, .15); --accent-text: #f472b6;
+  --border: #1e293b; --ok: rgba(16, 185, 129, .14); --ok-b: #10b981; --ok-t: #6ee7b7;
+  --bad: rgba(244, 63, 94, .14); --bad-b: #f43f5e; --bad-t: #fda4af; --warn: rgba(69, 26, 3, .35); --warn-b: #fbbf24; --warn-t: #fcd34d;
+  --info: rgba(46, 16, 101, .35); --info-b: #5b21b6; --info-t: #c4b5fd;
+  --shadow: none;
 }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
@@ -117,3 +126,58 @@ header button { white-space: nowrap; }
 .lockcard label { justify-content: center; }
 .lockicon { font-size: 2.2rem; }
 .error { color: var(--bad-b); }
+
+/* ---------- pink / violet / indigo look (Inter, slate surfaces, gradient accents) ---------- */
+body { font-family: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif; }
+header { background: color-mix(in srgb, var(--card) 85%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+h1 { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; letter-spacing: -0.01em; }
+h2, h3, .big { letter-spacing: -0.01em; }
+h3 { font-weight: 700; }
+a { color: var(--accent-text); }
+.card { border-radius: 16px; box-shadow: var(--shadow); animation: popIn .2s ease-out; }
+button, .button { border-radius: 12px; font-weight: 500; transition: transform .12s ease, border-color .15s ease, background-color .15s ease, box-shadow .15s ease; }
+button.primary { background: var(--grad); border-color: transparent; color: #fff; box-shadow: 0 4px 6px -1px rgba(236, 72, 153, .2); font-weight: 600; }
+button.primary:hover:not(:disabled) { border-color: transparent; filter: brightness(1.05); }
+button:hover:not(:disabled), .button:hover, a.card:hover { border-color: var(--accent2); }
+input[type=checkbox] { accent-color: var(--accent); }
+select:focus, input:focus { outline: 2px solid var(--accent2); outline-offset: 1px; }
+.clock { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.progress div { background: var(--grad); }
+
+.hero { position: relative; overflow: hidden; background: var(--grad); color: #fff; border-radius: 24px; padding: 22px; margin-bottom: 12px; box-shadow: 0 20px 25px -5px rgba(139, 92, 246, .2); }
+.hero::before, .hero::after { content: ""; position: absolute; border-radius: 50%; filter: blur(40px); pointer-events: none; }
+.hero::before { width: 220px; height: 220px; right: -60px; top: -80px; background: rgba(255, 255, 255, .12); }
+.hero::after { width: 180px; height: 180px; left: -50px; bottom: -90px; background: rgba(249, 168, 212, .25); }
+.hero > * { position: relative; }
+.hero .big { font-size: 1.7rem; font-weight: 800; margin: 0; }
+.hero-sub { opacity: .85; }
+.hero a { color: #fff; opacity: .9; }
+.hero .stats { margin: 16px 0 0; }
+.hero .stat { background: rgba(255, 255, 255, .15); border: 1px solid rgba(255, 255, 255, .2); backdrop-filter: blur(12px); border-radius: 12px; padding: 10px 12px; }
+.hero .stat span { font-size: .8rem; opacity: .85; }
+
+.seg button.on { border-color: var(--accent); background: var(--accent-soft); }
+.deck .badge { background: var(--accent-soft); color: var(--accent-text); }
+.banner { background: var(--info); border-color: var(--info-b); }
+.opt:hover:not(:disabled) { transform: translateY(-1px); }
+.opt.picked { border-color: var(--accent2); background: var(--info); }
+.opt.correct { background: var(--ok); border-color: var(--ok-b); }
+.opt.wrong { background: var(--bad); border-color: var(--bad-b); }
+.feedback.ok { color: var(--ok-t); }
+.feedback.bad { color: var(--bad-t); }
+.explanation { background: var(--info); border-left-color: var(--accent2); }
+.caveat { background: var(--warn); border-left-color: var(--warn-b); }
+.caveat strong { color: var(--warn-t); }
+.explanation strong { color: var(--info-t); }
+.cell.done { background: var(--ok); border-color: var(--ok-b); }
+.cell.cav { box-shadow: inset 0 -3px 0 var(--warn-b); }
+.score { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
+.result .stat { background: var(--card2); border-radius: 12px; padding: 8px; }
+.lockcard { border-radius: 24px; }
+.lockicon { width: 56px; height: 56px; margin: 0 auto; border-radius: 16px; background: var(--grad); display: grid; place-items: center; font-size: 1.6rem; }
+#modal .card, #lightbox img { border-radius: 24px; }
+#modal, #lightbox { background: rgba(2, 6, 23, .7); }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: rgba(139, 92, 246, .35); border-radius: 999px; }
+::-webkit-scrollbar-track { background: transparent; }
+@keyframes popIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }

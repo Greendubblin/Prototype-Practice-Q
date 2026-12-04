@@ -207,18 +207,20 @@ function showDashboard(s) {
     </button>`;
 
   app().innerHTML = `
-    <div class="title-row">
-      <div><h2 class="big">${esc(s.title)}</h2><div class="muted">${esc(s.description || "")} · ${qs.length} questions</div></div>
-      <a href="#" class="muted small" id="all-subj" ${SUBJECTS.length > 1 ? "" : "hidden"}>All subjects</a>
+    <div class="hero">
+      <div class="title-row">
+        <div><h2 class="big">${esc(s.title)}</h2><div class="hero-sub">${esc(s.description || "")} · ${qs.length} questions</div></div>
+        <a href="#" class="small" id="all-subj" ${SUBJECTS.length > 1 ? "" : "hidden"}>All subjects</a>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>Answered</span><b>${answered} / ${qs.length}</b></div>
+        <div class="stat"><span>Accuracy</span><b>${pct(correct, answered)}</b></div>
+        <div class="stat"><span>Questionable</span><b>${caveats.length}</b></div>
+        <div class="stat"><span>Bookmarked</span><b>${saved.length}</b></div>
+      </div>
     </div>
     ${ses ? `<div class="card banner"><div><strong>Session in progress</strong><div class="muted">${esc(ses.label)} · question ${ses.index + 1} of ${ses.order.length}</div></div>
       <div class="row"><button class="primary" id="resume">Resume</button><button id="dismiss">Dismiss</button></div></div>` : ""}
-    <div class="stats">
-      <div class="card stat"><span class="muted">Answered</span><b>${answered} / ${qs.length}</b></div>
-      <div class="card stat"><span class="muted">Accuracy</span><b>${pct(correct, answered)}</b></div>
-      <div class="card stat"><span class="muted">Questionable</span><b>${caveats.length}</b></div>
-      <div class="card stat"><span class="muted">Bookmarked</span><b>${saved.length}</b></div>
-    </div>
     <div class="card">
       <h3>Session settings</h3>
       <div class="seg" id="mode">
