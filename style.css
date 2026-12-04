@@ -293,3 +293,15 @@ body { background-image:
 .about h2 { font-size: 0.8rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
 .about p { max-width: 560px; margin: 0 auto; color: var(--muted); font-size: 0.95rem; line-height: 1.65; }
 @media (max-width: 600px) { .about { margin-top: 28px; padding: 20px 4px 0; } .about p { font-size: 0.9rem; } }
+
+/* Lock screen: password box on the left, alarm-light picture fading into the page on the right */
+.lockwrap { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 24px; align-items: center; margin: 40px 0; }
+.lockwrap .lockcard { margin: 0; width: 100%; position: relative; z-index: 1; }
+.lockart { min-height: 380px; align-self: stretch; background: url("img/lock-alarm.jpg?v=25") 35% center / cover no-repeat;
+  -webkit-mask-image: radial-gradient(closest-side, #000 50%, transparent 100%);
+          mask-image: radial-gradient(closest-side, #000 50%, transparent 100%);
+  opacity: .9; }
+@media (max-width: 640px) {
+  .lockwrap { grid-template-columns: 1fr; gap: 0; margin: 8px 0 24px; }
+  .lockart { order: -1; min-height: 190px; margin-bottom: -24px; }
+}
