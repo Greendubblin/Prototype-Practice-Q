@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Practice Quizzes</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a href="#" id="home-link"><h1>Practice Quizzes</h1></a>
+    <span class="spacer"></span>
+    <button id="sound" class="small">🔔 Sound on</button>
+    <button id="data" class="small" title="Saved data">💾<span class="lbl"> Saved data</span></button>
+    <button id="theme" class="small">☾ Dark</button>
+  </header>
+  <main id="app"></main>
+
+  <script src="app.js"></script>
+  <!-- One line per subject. To add a subject, create subjects/<name>.js and add a line here. -->
+  <script src="subjects/hematology.js"></script>
+  <script>start();</script>
+</body>
+</html>
