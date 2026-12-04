@@ -394,7 +394,7 @@ function renderQuestion() {
       <span class="muted">${esc(ses.label)}</span>
       <span class="spacer"></span>
       ${ses.examLimit ? `<span id="examclock" class="clock exam ${ses.examLimit - ses.elapsed <= 300 ? "low" : ""}" title="Time left for the whole exam">⏱ ${fmt(ses.examLimit - ses.elapsed)}</span>` : ""}
-      ${ses.timer || !ses.examLimit ? `<span id="clock" class="clock" ${ses.timer ? 'title="Time left for this item"' : ""}>${ses.timer ? fmt(ses.timeLeft[id]) : fmt(ses.elapsed)}</span>` : ""}
+      ${ses.timer ? `<span id="clock" class="clock" title="Time left for this item">${fmt(ses.timeLeft[id])}</span>` : ""}
       <span class="muted">${answeredCount} / ${ses.order.length}</span>
       <button id="gridbtn" class="small">Grid</button>
       <button id="submit" class="small primary">${practice ? "Finish" : "Submit quiz"}</button>
@@ -459,8 +459,6 @@ function renderQuestion() {
         ses.locked[id] = true; save();
         ses.index + 1 < ses.order.length ? go(ses.index + 1) : finish();
       }
-    } else if (!ses.examLimit) {
-      $("#clock").textContent = fmt(ses.elapsed);
     }
     if (ses.elapsed % 5 === 0) save();
   }, 1000);
