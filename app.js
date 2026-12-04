@@ -214,7 +214,7 @@ function showDashboard(s) {
   const caveats = qs.filter((q) => q.caveat);
   const weak = qs.filter((q) => p[q.id] && !p[q.id].ok);
   const saved = qs.filter((q) => isMarked(s.id, q.id));
-  const exams = uniq(qs.map((q) => q.exam)).sort().reverse();
+  const exams = uniq(qs.map((q) => q.exam)); // keep the order of the question file (newest first)
   const topics = uniq(qs.map((q) => q.topic)).sort();
   const pr = Object.assign({ mode: "practice", shufQ: true, shufC: false, limit: "all", timer: 60, examTime: 0 }, S.prefs);
   const customExam = !EXAM_TIMES.includes(+pr.examTime);
