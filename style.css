@@ -336,3 +336,4 @@ button, input, select, textarea, optgroup, option, label, #popmenu, #modal, dial
 .deckbar { position: absolute; left: 14px; right: 14px; bottom: 8px; height: 4px; border-radius: 99px; background: var(--border); overflow: hidden; }
 .deckbar > span { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width .3s ease; }
 .deckwrap .badge { font-variant-numeric: tabular-nums; }
+body:has(.quizbar) .about { display: none; }
