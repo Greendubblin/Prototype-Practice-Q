@@ -3,7 +3,7 @@ addSubject({
  "id": "cardiovascular",
  "title": "Cardiovascular",
  "description": "Block 4 Module 2",
- "icon": "🫀",
+ "icon": "❤️",
  "count": 3,
  "locked": {
   "salt": "8R0OziLqWEdzromWgXCQSQ==",

@@ -153,7 +153,7 @@ async function start() {
   if (SUBJECTS.length > 1 && location.hash) history.replaceState(null, "", location.pathname + location.search);
   load(); applyTheme();
   $("#lock").onclick = lockNow;
-  $("#theme").onclick = () => { S.dark = document.documentElement.dataset.theme !== "dark"; save(); applyTheme(); if (rain) sizeRain(); };
+  $("#theme").onclick = () => { S.dark = document.documentElement.dataset.theme !== "dark"; save(); applyTheme(); };
   $("#data").onclick = showDataModal;
   applySound();
   $("#sound").onclick = () => { S.sound = S.sound === false; save(); applySound(); if (S.sound) playCorrect(); };
@@ -182,79 +182,7 @@ function route() {
 }
 
 // ---------- home: list of subjects ----------
-// "Digital rain" background, shown only on the subject picker.
-// Drawn on a canvas in code: nothing extra is downloaded.
-let rain = null;
-function setPickerBg(on) {
-  document.body.classList.toggle("picker", on);
-  if (!on) { if (rain) { cancelAnimationFrame(rain.raf); rain.raf = 0; } return; }
-  if (!rain) {
-    const c = document.createElement("canvas");
-    c.id = "bg"; c.setAttribute("aria-hidden", "true");
-    document.body.prepend(c);
-    rain = { c, ctx: c.getContext("2d"), drops: [], last: 0, raf: 0 };
-    window.addEventListener("resize", sizeRain);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden && document.body.classList.contains("picker")) startRain(); });
-    sizeRain();
-  }
-  startRain();
-}
-const RAIN_CHARS = "ECGHbRBCWBCPLTBPQRSTINRMCVMCHAVSA0123456789αβγΔ+−".split("");
-const RAIN_SIZE = 16;
-// Each column falls at its own speed (rows per second): slowest, slower, slow, fast, faster, fastest.
-const RAIN_SPEEDS = [1.2, 2.5, 4, 8, 13, 20];
-const randChar = () => RAIN_CHARS[(Math.random() * RAIN_CHARS.length) | 0];
-function newDrop(rows, first) {
-  return {
-    y: first ? Math.random() * rows : -Math.random() * rows * 0.5,
-    speed: RAIN_SPEEDS[(Math.random() * RAIN_SPEEDS.length) | 0] * (0.85 + Math.random() * 0.3),
-    len: 10 + ((Math.random() * 14) | 0),
-    chars: Array.from({ length: rows + 30 }, randChar),
-  };
-}
-function sizeRain() {
-  const { c, ctx } = rain, dpr = Math.min(window.devicePixelRatio || 1, 2);
-  c.width = innerWidth * dpr; c.height = innerHeight * dpr;
-  c.style.width = innerWidth + "px"; c.style.height = innerHeight + "px";
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  rain.rows = Math.ceil(innerHeight / RAIN_SIZE);
-  rain.drops = Array.from({ length: Math.ceil(innerWidth / RAIN_SIZE) }, () => newDrop(rain.rows, true));
-}
-function startRain() {
-  if (rain.raf || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  rain.last = performance.now();
-  const step = (now) => {
-    if (!document.body.classList.contains("picker") || document.hidden) { rain.raf = 0; return; }
-    rain.raf = requestAnimationFrame(step);
-    const dt = Math.min((now - rain.last) / 1000, 0.1);
-    if (dt < 0.04) return; // about 25 frames a second, light on battery
-    rain.last = now;
-    const { ctx, drops, rows } = rain, cs = getComputedStyle(document.documentElement);
-    const dark = document.documentElement.dataset.theme === "dark";
-    const base = dark ? 0.6 : 0.42;
-    const head = cs.getPropertyValue("--accent"), tail = cs.getPropertyValue("--t4b");
-    ctx.clearRect(0, 0, innerWidth, innerHeight);
-    ctx.font = `600 ${RAIN_SIZE - 2}px ui-monospace, Menlo, monospace`;
-    drops.forEach((d, i) => {
-      d.y += d.speed * dt;
-      const hy = Math.floor(d.y);
-      if (Math.random() < 0.04) d.chars[(Math.random() * d.chars.length) | 0] = randChar();
-      for (let k = 0; k < d.len; k++) {
-        const r = hy - k;
-        if (r < 0 || r > rows) continue;
-        ctx.globalAlpha = base * (1 - k / d.len);
-        ctx.fillStyle = k === 0 ? head : tail;
-        ctx.fillText(d.chars[r], i * RAIN_SIZE, (r + 1) * RAIN_SIZE);
-      }
-      if (hy - d.len > rows) drops[i] = newDrop(rows, false);
-    });
-    ctx.globalAlpha = 1;
-  };
-  rain.raf = requestAnimationFrame(step);
-}
-
 function showHome() {
-  setPickerBg(true);
   app().innerHTML = `
     <div class="hero">
       <h2 class="big">Pick a subject</h2>
@@ -278,7 +206,6 @@ function showHome() {
 
 // ---------- subject dashboard ----------
 function showDashboard(s) {
-  setPickerBg(false);
   const p = prog(s.id), qs = s.questions;
   const answered = qs.filter((q) => p[q.id]).length;
   const correct = qs.filter((q) => p[q.id]?.ok).length;
@@ -402,7 +329,6 @@ function newSession(s, list, label, pr) {
 
 let current = null; // { s, ses, grid }
 function runSession(s) {
-  setPickerBg(false);
   current = { s, ses: S.session, grid: false };
   renderQuestion();
 }
