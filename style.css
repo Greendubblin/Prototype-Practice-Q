@@ -298,8 +298,11 @@ body { background-image:
 .hero-actions { display: flex; gap: 8px; align-items: center; }
 button.more { margin: 0; padding: 4px 10px; min-width: 36px; font-size: 1.1rem; line-height: 1; font-weight: 700; color: var(--muted); border-radius: 10px; }
 button.more:hover, button.more:focus-visible { color: var(--text); }
-.deckwrap { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
-.deckwrap .deck { min-width: 0; }
+/* the ⋮ sits inside the deck's box, right of the count */
+.deckwrap { position: relative; display: grid; }
+.deckwrap .deck { min-width: 0; padding-right: 48px; align-items: center; min-height: 100%; }
+.deckwrap .more { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; min-width: 36px; min-height: 36px; padding: 0; }
+.deckwrap .more:hover { background: var(--accent-soft); }
 #popmenu { position: absolute; z-index: 30; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.15); padding: 6px; display: flex; flex-direction: column; min-width: 220px; max-width: calc(100vw - 16px); }
 #popmenu button { margin: 0; border: 0; background: none; text-align: left; padding: 10px 12px; border-radius: 8px; font: inherit; color: var(--text); }
 #popmenu button:hover:not(:disabled) { background: var(--accent-soft); }

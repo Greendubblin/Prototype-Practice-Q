@@ -254,7 +254,7 @@ function showDashboard(s) {
   const deck = (key, title, sub, n, list) => {
     const btn = `
     <button class="card deck" data-deck="${esc(key)}" ${n ? "" : "disabled"}>
-      <strong>${esc(title)}</strong><span class="muted">${esc(sub)}</span><span class="badge">${n}</span>
+      <strong>${esc(title)}</strong>${sub ? `<span class="muted">${esc(sub)}</span>` : ""}<span class="badge">${n}</span>
     </button>`;
     if (!list) return btn;
     // Past exams and topics get a small ⋮ menu (reset progress), kept apart from the deck to avoid misclicks.
@@ -310,8 +310,8 @@ function showDashboard(s) {
     </div>
     ${exams.length ? `<h3>Past exams</h3>${examGroups(exams).map((g) => g.name
       ? `<details class="examgroup"><summary><span>${esc(g.name)}</span><span class="muted small">${g.items.length} exam${g.items.length === 1 ? "" : "s"} · ${g.items.reduce((n, it) => n + qs.filter((q) => q.exam === it.exam).length, 0)} questions</span></summary>
-          <div class="decks">${g.items.map((it) => deck("exam:" + it.exam, it.label, g.name, examQs(it.exam).length, examQs(it.exam))).join("")}</div></details>`
-      : `<div class="decks">${g.items.map((it) => deck("exam:" + it.exam, it.label, "Past exam", examQs(it.exam).length, examQs(it.exam))).join("")}</div>`).join("")}` : ""}
+          <div class="decks">${g.items.map((it) => deck("exam:" + it.exam, it.label, "", examQs(it.exam).length, examQs(it.exam))).join("")}</div></details>`
+      : `<div class="decks">${g.items.map((it) => deck("exam:" + it.exam, it.label, "", examQs(it.exam).length, examQs(it.exam))).join("")}</div>`).join("")}` : ""}
     ${topics.length ? `<h3>Study by topic</h3><details class="examgroup"><summary><span>Topics</span><span class="muted small">${topics.length} topic${topics.length === 1 ? "" : "s"} · ${qs.filter((q) => q.topic).length} questions</span></summary>
       <div class="decks">${topics.map((t) => deck("topic:" + t, t, "Topic drill", topicQs(t).length, topicQs(t))).join("")}</div></details>` : ""}
   `;
