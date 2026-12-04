@@ -126,7 +126,26 @@ function playCorrect() {
     });
   } catch (e) {}
 }
-function applySound() { const b = $("#sound"); if (b) { b.innerHTML = S.sound === false ? '🔇<span class="lbl"> Sound off</span>' : '🔔<span class="lbl"> Sound on</span>'; b.title = "Correct-answer sound"; } }
+// soft low two-note "wrong" sound: gentle falling tones, not a harsh buzz
+function playWrong() {
+  if (S.sound === false) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const now = audioCtx.currentTime;
+    [311.1, 233.1].forEach((f, i) => { // E-flat4 then B-flat3
+      const t0 = now + i * 0.16;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain(), lp = audioCtx.createBiquadFilter();
+      o.type = "triangle"; o.frequency.value = f;
+      lp.type = "lowpass"; lp.frequency.value = 900;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.16, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.3);
+      o.connect(lp); lp.connect(g); g.connect(audioCtx.destination);
+      o.start(t0); o.stop(t0 + 0.32);
+    });
+  } catch (e) {}
+}
+function applySound() { const b = $("#sound"); if (b) { b.innerHTML = S.sound === false ? '🔇<span class="lbl"> Sound off</span>' : '🔔<span class="lbl"> Sound on</span>'; b.title = "Answer sounds"; } }
 
 // ---------- helpers ----------
 const $ = (sel) => document.querySelector(sel);
@@ -515,7 +534,7 @@ function choose(orig) {
     const ok = orig === byId(s, id).answer;
     prog(s.id)[id] = { ok, t: Date.now() };
     ses.locked[id] = true;
-    if (ok) playCorrect();
+    if (ok) playCorrect(); else playWrong();
   }
   save();
   renderQuestion();
