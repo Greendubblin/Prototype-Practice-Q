@@ -182,7 +182,25 @@ function route() {
 }
 
 // ---------- home: list of subjects ----------
+// Animated background, shown only on the subject picker.
+function setPickerBg(on) {
+  document.body.classList.toggle("picker", on);
+  let bg = document.getElementById("bg");
+  if (!on || bg) return;
+  bg = document.createElement("div");
+  bg.id = "bg"; bg.setAttribute("aria-hidden", "true");
+  const icons = ["❤️", "🩸", "🫀", "🩺", "💊", "🧬", "✨", "🔬"];
+  let html = '<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>';
+  for (let i = 0; i < 18; i++) {
+    const size = 16 + Math.random() * 22, dur = 14 + Math.random() * 16;
+    html += `<span class="float" style="left:${Math.random() * 100}%;font-size:${size}px;animation-duration:${dur}s;animation-delay:-${Math.random() * dur}s">${icons[i % icons.length]}</span>`;
+  }
+  bg.innerHTML = html;
+  document.body.prepend(bg);
+}
+
 function showHome() {
+  setPickerBg(true);
   app().innerHTML = `
     <div class="hero">
       <h2 class="big">Pick a subject</h2>
@@ -206,6 +224,7 @@ function showHome() {
 
 // ---------- subject dashboard ----------
 function showDashboard(s) {
+  setPickerBg(false);
   const p = prog(s.id), qs = s.questions;
   const answered = qs.filter((q) => p[q.id]).length;
   const correct = qs.filter((q) => p[q.id]?.ok).length;
@@ -329,6 +348,7 @@ function newSession(s, list, label, pr) {
 
 let current = null; // { s, ses, grid }
 function runSession(s) {
+  setPickerBg(false);
   current = { s, ses: S.session, grid: false };
   renderQuestion();
 }
