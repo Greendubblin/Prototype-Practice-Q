@@ -282,8 +282,8 @@ img { max-width: 100%; }
   .legend > span:not(.cell) { white-space: nowrap; }
 }
 
-/* Subject picker: faint grid-line background and About section */
-body:has(.home-page) { background-image:
+/* Faint grid-line background on every page, and the About section */
+body { background-image:
   linear-gradient(color-mix(in srgb, var(--text) 6%, transparent) 1px, transparent 1px),
   linear-gradient(90deg, color-mix(in srgb, var(--text) 6%, transparent) 1px, transparent 1px),
   radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--t3) 70%, transparent) 0, transparent 40%),
