@@ -5,10 +5,11 @@
   --t1: #ffe8e6; --t1b: #ff5a5f; --t2: #d1fae5; --t2b: #10b981; --t3: #fef3c7; --t3b: #f59e0b; --t4: #ede9fe; --t4b: #8b5cf6;
 }
 :root[data-theme="dark"] {
-  --bg: #1a1633; --card: #251f45; --text: #f4f1ff; --muted: #b3abd0; --accent: #ff7a7f;
-  --accent-soft: #4a2440; --border: #3a3366; --ok: #173a2c; --ok-b: #34d399;
-  --bad: #4a1d2c; --bad-b: #fb7185; --warn: #43341a; --warn-b: #fbbf24; --info: #17344d; --info-b: #38bdf8;
-  --t1: #4a2440; --t1b: #ff7a7f; --t2: #173a2c; --t2b: #34d399; --t3: #43341a; --t3b: #fbbf24; --t4: #33285e; --t4b: #a78bfa;
+  /* warm grayish black, like the Claude app's dark mode */
+  --bg: #262624; --card: #30302e; --text: #f5f4ef; --muted: #a8a59c; --accent: #ff7a7f;
+  --accent-soft: #46302f; --border: #42413d; --ok: #1f3a2b; --ok-b: #34d399;
+  --bad: #47262b; --bad-b: #fb7185; --warn: #423620; --warn-b: #fbbf24; --info: #22333f; --info-b: #38bdf8;
+  --t1: #46302f; --t1b: #ff8a8e; --t2: #213a2e; --t2b: #34d399; --t3: #423620; --t3b: #fbbf24; --t4: #36314a; --t4b: #b4a2f8;
 }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
