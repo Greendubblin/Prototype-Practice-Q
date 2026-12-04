@@ -58,7 +58,7 @@ function showLock(onDone) {
   $("#lock").hidden = true;
   app().innerHTML = `
     <form class="card lockcard" id="lockform">
-      <div class="lockicon">${ic("lock")}</div>
+      <div class="lockicon">🔒</div>
       <h2>This site is locked</h2>
       <p class="muted">Enter the password to open the practice quizzes.</p>
       <input type="password" id="pw" placeholder="Password" autocomplete="current-password" autofocus>
@@ -126,34 +126,7 @@ function playCorrect() {
     });
   } catch (e) {}
 }
-function applySound() { const b = $("#sound"); if (b) { b.innerHTML = S.sound === false ? ic("bellOff") + '<span class="lbl"> Sound off</span>' : ic("bell") + '<span class="lbl"> Sound on</span>'; b.title = "Correct-answer sound"; } }
-
-// ---------- icons: simple line icons drawn in code (in the style of Lucide, ISC license) ----------
-const ICONS = {
-  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
-  bellOff: '<path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/>',
-  save: '<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/>',
-  lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
-  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
-  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
-  book: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
-  heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>',
-  droplet: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
-  swap: '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
-  timer: '<path d="M10 2h4"/><path d="m12 14 3-3"/><circle cx="12" cy="14" r="8"/>',
-  left: '<path d="m15 18-6-6 6-6"/>',
-  right: '<path d="m9 18 6-6-6-6"/>',
-  star: '<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/>',
-  bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
-  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
-  clipboard: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/>',
-  home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
-};
-const ic = (name, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ""}</svg>`;
-const star = (on) => ic("star", on ? "filled" : "");
-const SUBJECT_ICONS = { cardiovascular: "heart", hematology: "droplet" };
-// Fills any <span data-ic="name"> in the page with its icon.
-function fillIcons() { document.querySelectorAll("[data-ic]").forEach((el) => { el.outerHTML = ic(el.dataset.ic); }); }
+function applySound() { const b = $("#sound"); if (b) { b.innerHTML = S.sound === false ? '🔇<span class="lbl"> Sound off</span>' : '🔔<span class="lbl"> Sound on</span>'; b.title = "Correct-answer sound"; } }
 
 // ---------- helpers ----------
 const $ = (sel) => document.querySelector(sel);
@@ -172,13 +145,12 @@ const uniq = (arr) => [...new Set(arr.filter(Boolean))];
 function applyTheme() {
   const dark = S.dark ?? matchMedia("(prefers-color-scheme: dark)").matches;
   document.documentElement.dataset.theme = dark ? "dark" : "light";
-  const b = $("#theme"); if (b) b.innerHTML = dark ? ic("sun") + '<span class="lbl"> Light</span>' : ic("moon") + '<span class="lbl"> Dark</span>';
+  const b = $("#theme"); if (b) b.innerHTML = dark ? '☀<span class="lbl"> Light</span>' : '☾<span class="lbl"> Dark</span>';
 }
 
 // ---------- routing ----------
 let timerHandle = null;
 async function start() {
-  fillIcons();
   // Always open on the subject picker when there is more than one subject.
   if (SUBJECTS.length > 1 && location.hash) history.replaceState(null, "", location.pathname + location.search);
   load(); applyTheme();
@@ -223,7 +195,7 @@ function showHome() {
       const done = s.questions.filter((q) => p[q.id]).length;
       return `
       <a class="card subject tone${i % 4}" href="#${esc(s.id)}">
-        <div class="subj-icon">${ic(SUBJECT_ICONS[s.id] || "book")}</div>
+        <div class="subj-icon">${esc(s.icon || "📘")}</div>
         <div class="subj-body">
           <h2>${esc(s.title)}</h2>
           <div class="muted">${esc(s.description || "")}</div>
@@ -287,7 +259,7 @@ function showDashboard(s) {
     <div class="hero">
       <div class="title-row">
         <div><h2 class="big">${esc(s.icon || "")} ${esc(s.title)}</h2><div class="hero-sub">${esc(s.description || "")} · ${qs.length} questions</div></div>
-        <a href="#" class="small switch" id="all-subj" ${SUBJECTS.length > 1 ? "" : "hidden"}>${ic("swap")} Switch subject</a>
+        <a href="#" class="small switch" id="all-subj" ${SUBJECTS.length > 1 ? "" : "hidden"}>⇄ Switch subject</a>
       </div>
       <div class="stats">
         <div class="stat"><span>Answered</span><b>${answered} / ${qs.length}</b></div>
@@ -313,7 +285,7 @@ function showDashboard(s) {
       </div>
       <p class="muted small">The timer per item applies in quiz mode only.</p>
       <div class="row examtime">
-        <label>${ic("timer")} Whole-exam timer <select id="examTime">${EXAM_TIMES.map((v) => `<option value="${v}" ${!customExam && +pr.examTime === v ? "selected" : ""}>${v ? (v >= 60 && v % 60 === 0 ? v / 60 + (v === 60 ? " hour" : " hours") : v + " min") : "Off"}</option>`).join("")}<option value="custom" ${customExam ? "selected" : ""}>Custom…</option></select></label>
+        <label>⏱ Whole-exam timer <select id="examTime">${EXAM_TIMES.map((v) => `<option value="${v}" ${!customExam && +pr.examTime === v ? "selected" : ""}>${v ? (v >= 60 && v % 60 === 0 ? v / 60 + (v === 60 ? " hour" : " hours") : v + " min") : "Off"}</option>`).join("")}<option value="custom" ${customExam ? "selected" : ""}>Custom…</option></select></label>
         <label id="customWrap" ${customExam ? "" : "hidden"}><input type="number" id="examCustom" min="1" max="600" value="${customExam ? +pr.examTime : 60}"> minutes</label>
       </div>
       <p class="muted small">Counts down while you answer and review, in both modes. When time runs out, the session is submitted automatically.</p>
@@ -422,10 +394,10 @@ function renderQuestion() {
 
   app().innerHTML = `
     <div class="quizbar">
-      <a href="#${esc(s.id)}" class="muted back">${ic("left")} Home</a>
+      <a href="#${esc(s.id)}" class="muted">← Home</a>
       <span class="muted">${esc(ses.label)}</span>
       <span class="spacer"></span>
-      ${ses.examLimit ? `<span id="examclock" class="clock exam ${ses.examLimit - ses.elapsed <= 300 ? "low" : ""}" title="Time left for the whole exam">${ic("timer")} <span>${fmt(ses.examLimit - ses.elapsed)}</span></span>` : ""}
+      ${ses.examLimit ? `<span id="examclock" class="clock exam ${ses.examLimit - ses.elapsed <= 300 ? "low" : ""}" title="Time left for the whole exam">⏱ ${fmt(ses.examLimit - ses.elapsed)}</span>` : ""}
       ${ses.timer ? `<span id="clock" class="clock" title="Time left for this item">${fmt(ses.timeLeft[id])}</span>` : ""}
       <span class="muted">${answeredCount} / ${ses.order.length}</span>
       <button id="gridbtn" class="small">Grid</button>
@@ -444,7 +416,7 @@ function renderQuestion() {
     <div class="card">
       <div class="qhead">
         <span class="muted">Question ${ses.index + 1} of ${ses.order.length}${q.exam ? " · " + esc(q.exam) : ""}${q.topic ? " · " + esc(q.topic) : ""}</span>
-        <button id="mark" class="star-btn" title="Bookmark (S)">${star(isMarked(s.id, id))}</button>
+        <button id="mark" class="star-btn" title="Bookmark (S)">${isMarked(s.id, id) ? "★" : "☆"}</button>
       </div>
       <p class="qtext">${esc(q.q)}</p>
       ${q.image ? `<img class="fig" src="${esc(q.image)}" alt="Exam figure" title="Click to enlarge">` : ""}
@@ -457,9 +429,9 @@ function renderQuestion() {
       ${lockedOut && chosen == null ? `<p class="muted">Time ran out on this item.</p>` : ""}
       ${reveal ? feedback(q, chosen) : ""}
       <div class="row nav">
-        <button id="prev" ${ses.index ? "" : "disabled"}>${ic("left")} Previous</button>
+        <button id="prev" ${ses.index ? "" : "disabled"}>← Previous</button>
         <span class="spacer"></span>
-        <button id="next" class="${reveal || (!practice && chosen != null) ? "primary" : ""}">${ses.index + 1 < ses.order.length ? `Next ${ic("right")}` : (practice ? "Finish" : "Review & submit")}</button>
+        <button id="next" class="${reveal || (!practice && chosen != null) ? "primary" : ""}">${ses.index + 1 < ses.order.length ? "Next →" : (practice ? "Finish" : "Review & submit")}</button>
       </div>
       <p class="muted small keys">Keys: A–E or 1–5 select · ← / → navigate · S bookmark</p>
     </div>`;
@@ -478,7 +450,7 @@ function renderQuestion() {
     ses.elapsed++;
     if (ses.examLimit) {
       const left = ses.examLimit - ses.elapsed;
-      $("#examclock span").textContent = fmt(left);
+      $("#examclock").textContent = "⏱ " + fmt(left);
       $("#examclock").classList.toggle("low", left <= 300);
       if (left <= 0) { clearInterval(timerHandle); ses.timeUp = true; reallyFinish(); return; }
     }
@@ -500,8 +472,8 @@ function feedback(q, chosen) {
   const ok = chosen === q.answer;
   return `<div class="feedback ${ok ? "ok" : "bad"}"><strong>${ok ? "Correct" : "Incorrect"}</strong>
       ${ok ? "" : ` · answer: ${esc(q.options[q.answer])}`}</div>
-    ${q.explanation ? `<div class="explanation"><strong>${ic("bulb")} Rationale</strong><p>${esc(q.explanation)}</p></div>` : ""}
-    ${q.caveat ? `<div class="caveat"><strong>${ic("alert")} Questionable item</strong><p>${esc(q.caveat)}</p></div>` : ""}`;
+    ${q.explanation ? `<div class="explanation"><strong>💡 Rationale</strong><p>${esc(q.explanation)}</p></div>` : ""}
+    ${q.caveat ? `<div class="caveat"><strong>⚠ Questionable item</strong><p>${esc(q.caveat)}</p></div>` : ""}`;
 }
 
 function choose(orig) {
@@ -579,7 +551,7 @@ function showResults(s, ses, filter) {
   app().innerHTML = `
     <div class="card result">
       <div class="muted">Session complete · ${esc(ses.label)}</div>
-      ${ses.timeUp ? `<div class="card banner timeup"><strong>${ic("timer")} Time's up!</strong> <span class="muted">Your answers were submitted automatically.</span></div>` : ""}
+      ${ses.timeUp ? `<div class="card banner timeup"><strong>⏱ Time's up!</strong> <span class="muted">Your answers were submitted automatically.</span></div>` : ""}
       <div class="score">${pct(correct, rows.length)}</div>
       <div class="timetaken">Time taken: <b>${fmtLong(Math.min(ses.elapsed, ses.examLimit || Infinity))}</b>${ses.examLimit ? ` <span class="muted">of ${fmtLong(ses.examLimit)}</span>` : ""}${Object.keys(ses.answers).length ? ` <span class="muted">· about ${fmtLong(ses.elapsed / Math.max(1, Object.keys(ses.answers).length))} per answered item</span>` : ""}</div>
       <div class="stats">
@@ -602,16 +574,16 @@ function showResults(s, ses, filter) {
     ${shown.map((r) => `
       <div class="card review ${r.ok ? "ok" : "bad"}">
         <div class="qhead"><span class="muted">Question ${ses.order.indexOf(r.q.id) + 1}${r.q.topic ? " · " + esc(r.q.topic) : ""}</span>
-          <button class="star-btn" data-id="${esc(r.q.id)}">${star(isMarked(s.id, r.q.id))}</button></div>
+          <button class="star-btn" data-id="${esc(r.q.id)}">${isMarked(s.id, r.q.id) ? "★" : "☆"}</button></div>
         <p class="qtext">${esc(r.q.q)}</p>
         ${r.q.image ? `<img class="fig" src="${esc(r.q.image)}" alt="Exam figure">` : ""}
         <p>Your answer: ${r.a == null ? "<em>none</em>" : esc(r.q.options[r.a])}<br>Correct answer: <strong>${esc(r.q.options[r.q.answer])}</strong></p>
-        ${r.q.explanation ? `<div class="explanation"><strong>${ic("bulb")} Rationale</strong><p>${esc(r.q.explanation)}</p></div>` : ""}
-        ${r.q.caveat ? `<div class="caveat"><strong>${ic("alert")} Questionable item</strong><p>${esc(r.q.caveat)}</p></div>` : ""}
+        ${r.q.explanation ? `<div class="explanation"><strong>💡 Rationale</strong><p>${esc(r.q.explanation)}</p></div>` : ""}
+        ${r.q.caveat ? `<div class="caveat"><strong>⚠ Questionable item</strong><p>${esc(r.q.caveat)}</p></div>` : ""}
       </div>`).join("")}`;
 
   app().querySelectorAll(".tabs button").forEach((b) => b.onclick = () => showResults(s, ses, b.dataset.f));
-  app().querySelectorAll(".review .star-btn").forEach((b) => b.onclick = () => { toggleMark(s.id, b.dataset.id); b.innerHTML = star(isMarked(s.id, b.dataset.id)); });
+  app().querySelectorAll(".review .star-btn").forEach((b) => b.onclick = () => { toggleMark(s.id, b.dataset.id); b.textContent = isMarked(s.id, b.dataset.id) ? "★" : "☆"; });
   app().querySelectorAll(".fig").forEach((f) => f.onclick = () => openLightbox(f.getAttribute("src")));
   const pr = Object.assign({}, ses.settings, { shufQ: true, limit: "all" });
   if ($("#retry")) $("#retry").onclick = () => newSession(s, missedIds.map((id) => byId(s, id)), "Retry missed", pr);
@@ -635,7 +607,7 @@ function mockCard(s) {
   return `
     <div class="card mock">
       <div class="mock-head">
-        <div><h3>${ic("clipboard")} Mock exam</h3>
+        <div><h3>📝 Mock exam</h3>
           <div class="muted small">A random mix of questions under exam conditions. One timer for the whole exam, answers graded at the end.</div></div>
         <button class="primary" id="mockgo">Start mock exam</button>
       </div>
