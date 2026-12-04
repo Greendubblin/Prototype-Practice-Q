@@ -720,7 +720,7 @@ function openLightbox(src) {
 
 // ---------- small "⋮" pop-up menu ----------
 // Kebab icon: three round dots drawn in SVG so it looks the same on every device.
-const KEBAB = `<svg class="kebab" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>`;
+const KEBAB = `<svg class="kebab" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="12" cy="5.5" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="12" cy="18.5" r="2.6"/></svg>`;
 // items: [{ label, run, danger?, disabled? }]
 function openMenu(btn, items) {
   const old = $("#popmenu"); if (old) { old.remove(); old.owner.setAttribute("aria-expanded", "false"); if (old.owner === btn) return; }

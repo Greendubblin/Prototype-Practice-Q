@@ -316,7 +316,7 @@ button.more:hover, button.more:focus-visible { color: var(--text); }
 .editq .echoice input[type=text] { margin-top: 0; }
 
 /* Kebab (⋮) menu buttons */
-button.more { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; min-width: 36px; padding: 0; border-radius: 50%; color: var(--muted); transition: background .15s ease, color .15s ease, transform .1s ease; }
+button.more { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; min-width: 36px; padding: 0; border-radius: 50%; color: var(--text); transition: background .15s ease, color .15s ease, transform .1s ease; }
 button.more:hover, button.more:focus-visible, button.more[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent); }
 button.more:active { transform: scale(.92); }
 .deckwrap button.more:active { transform: translateY(-50%) scale(.92); }
