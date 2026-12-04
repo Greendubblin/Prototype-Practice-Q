@@ -314,3 +314,16 @@ button.more:hover, button.more:focus-visible { color: var(--text); }
 .editq textarea, .editq input[type=text] { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); margin-top: 4px; }
 .editq .echoice { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 8px; margin: 6px 0; }
 .editq .echoice input[type=text] { margin-top: 0; }
+
+/* Kebab (⋮) menu buttons */
+button.more { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; min-width: 36px; padding: 0; border-radius: 50%; color: var(--muted); transition: background .15s ease, color .15s ease, transform .1s ease; }
+button.more:hover, button.more:focus-visible, button.more[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent); }
+button.more:active { transform: scale(.92); }
+.deckwrap button.more:active { transform: translateY(-50%) scale(.92); }
+.hero-actions button.more { border: 1px solid var(--border); background: var(--card); }
+.qtools button.more { border: 0; background: none; }
+.hero-actions button.more:hover, .hero-actions button.more[aria-expanded="true"], .qtools button.more:hover, .qtools button.more[aria-expanded="true"] { background: var(--accent-soft); }
+.kebab { display: block; pointer-events: none; }
+
+/* Inter everywhere: form controls and dialogs don't inherit fonts by default */
+button, input, select, textarea, optgroup, option, label, #popmenu, #modal, dialog { font-family: inherit; }
