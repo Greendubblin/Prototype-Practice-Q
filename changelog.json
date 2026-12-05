@@ -1,0 +1,16 @@
+{
+  "_howto": "Add the newest version at the TOP. Each item: a category label and a short line. Keep it to a few bullets.",
+  "versions": [
+    {
+      "version": 53,
+      "date": "Dec 5, 2026",
+      "changes": [
+        { "tag": "New", "text": "Update notice is now a popup with Update now / Later and this What's new list" },
+        { "tag": "Games", "text": "Take a Break menu with 5 new pixel break games" },
+        { "tag": "Help", "text": "How to use, FAQ, Privacy and Terms links above About" },
+        { "tag": "Faster", "text": "Questions download about twice as fast" },
+        { "tag": "App", "text": "Install app button on phones, with steps for iPhone and Messenger" }
+      ]
+    }
+  ]
+}

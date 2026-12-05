@@ -413,12 +413,20 @@ label.block select { width: 100%; }
 .wday.today { color: var(--accent); }
 .wday.today i { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* "New questions available" notice (sw.js update) */
-#update-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; max-width: min(92vw, 460px); padding: 11px 18px; border-radius: 999px; border: 1.5px solid var(--accent); background: var(--card); color: var(--text); font: inherit; font-size: .92rem; box-shadow: 0 6px 24px rgba(0,0,0,.16); cursor: pointer; }
-#update-toast { display: flex; align-items: center; gap: 10px; padding: 7px 18px 7px 10px; }
-#update-toast .cat { flex: none; }
-#update-toast span { white-space: nowrap; }
-@media (max-width: 380px) { #update-toast span { white-space: normal; } }
-#update-toast b { color: var(--accent); }
+#modal.upd-modal { background: rgba(40,30,25,.45); z-index: 70; }
+.upd-card { max-width: 420px !important; border-top: 5px solid var(--accent); border-radius: 22px; padding: 22px; }
+.upd-head { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
+.upd-head .cat { width: 52px; height: 52px; flex: none; }
+.upd-head h3 { margin: 0 0 2px; font-size: 1.15rem; font-weight: 800; }
+.upd-head p { margin: 0; }
+.upd-news { border: 1px solid var(--border); border-radius: 14px; padding: 10px 14px; margin-bottom: 16px; }
+.upd-news summary { cursor: pointer; font-weight: 700; color: var(--accent); }
+.upd-ver { margin: 10px 0 6px; font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+ul.upd-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+ul.upd-list li { display: flex; gap: 10px; align-items: flex-start; font-size: .9rem; line-height: 1.4; }
+.upd-tag { flex: none; min-width: 58px; text-align: center; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.upd-btns { gap: 10px; }
+.upd-btns button { flex: 1; padding: 11px; font-weight: 700; }
 @media (display-mode: standalone) { #install { display: none; } }
 
 /* Grumpy Cat Run mini game */

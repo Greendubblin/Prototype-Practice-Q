@@ -957,13 +957,28 @@ const GRUMPY_CAT = '<svg class="cat" viewBox="0 0 48 48" width="36" height="36" 
   '<ellipse cx="12" cy="32" rx="2.4" ry="1.5" fill="#f9a8b4" opacity=".9"/><ellipse cx="36" cy="32" rx="2.4" ry="1.5" fill="#f9a8b4" opacity=".9"/>' +
   '<path d="M6 30 L1 29 M6 33 L1 34 M42 30 L47 29 M42 33 L47 34" stroke="#2b2733" stroke-width="1" stroke-linecap="round"/>' +
   '</svg>';
+// Update popup. The "What's new" list comes from changelog.json (edit that file on each deploy).
+// "Later" hides it for this browser session. It waits while a quiz/exam is in progress.
 function showUpdate(worker) {
-  if ($("#update-toast")) return;
-  const t = document.createElement("button");
-  t.id = "update-toast"; t.type = "button";
-  t.innerHTML = GRUMPY_CAT + "<span>New update available, <b>tap to refresh</b></span>";
-  t.onclick = () => { t.disabled = true; t.textContent = "Updating…"; window.__swRefresh = true; worker.postMessage("skipWaiting"); };
-  document.body.append(t);
+  if (window.__updShown || sessionStorage.getItem("updLater")) return;
+  if (document.querySelector(".quizbar")) { clearTimeout(window.__updWait); window.__updWait = setTimeout(() => showUpdate(worker), 3000); return; }
+  window.__updShown = true;
+  const d = document.createElement("div");
+  d.id = "modal"; d.className = "upd-modal";
+  d.innerHTML = `<div class="card upd-card">
+    <div class="upd-head">${GRUMPY_CAT}<div><h3>New update available</h3>
+    <p class="muted small">Your progress, bookmarks and scores stay saved.</p></div></div>
+    <details class="upd-news"><summary>What's new</summary><div class="upd-list muted small">Loading…</div></details>
+    <div class="row upd-btns"><button id="upd-later">Later</button><button id="upd-now" class="primary">Update now</button></div></div>`;
+  document.body.appendChild(d);
+  fetch("changelog.json", { cache: "no-store" }).then((r) => r.json()).then((c) => {
+    const v = (c.versions || [])[0];
+    d.querySelector(".upd-list").outerHTML = v ? `<p class="upd-ver">Version ${esc(v.version)}${v.date ? " · " + esc(v.date) : ""}</p><ul class="upd-list">${
+      v.changes.map((x) => `<li><span class="upd-tag">${esc(x.tag)}</span><span>${esc(x.text)}</span></li>`).join("")}</ul>`
+      : `<p class="upd-list muted small">Small fixes and improvements.</p>`;
+  }).catch(() => { const l = d.querySelector(".upd-list"); if (l) l.textContent = "Small fixes and improvements."; });
+  d.querySelector("#upd-later").onclick = () => { sessionStorage.setItem("updLater", "1"); d.remove(); };
+  d.querySelector("#upd-now").onclick = (e) => { e.target.disabled = true; e.target.textContent = "Updating…"; window.__swRefresh = true; worker.postMessage("skipWaiting"); };
 }
 function toast(msg) {
   const old = $("#toast"); if (old) old.remove();
