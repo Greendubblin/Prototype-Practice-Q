@@ -242,10 +242,10 @@ function examGroups(exams) {
     const name = m ? m[1].replace(/\s+/, " ") : "";
     if (!groups.has(name)) groups.set(name, []);
     const rest = m ? m[2] : e, t = Date.parse(rest);
-    // Lloyd asked for the academic year (June start), e.g. Nov 2016 or Feb 2017 -> "Academic Year 2016–2017".
+    // Lloyd asked for the academic year (June start), e.g. Nov 2016 or Feb 2017 -> "A.Y. - 2016–2017".
     const d = new Date(t), y = d.getFullYear() - (d.getMonth() < 5 ? 1 : 0);
     const span = /(\d{4})\s*[–—-]\s*(\d{4})/.exec(rest); // e.g. "2023–2024 school year (no exact date)"
-    groups.get(name).push({ exam: e, label: !isNaN(t) ? `Academic Year ${y}–${y + 1}` : span ? `Academic Year ${span[1]}–${span[2]}` : rest, t });
+    groups.get(name).push({ exam: e, label: !isNaN(t) ? `A.Y. - ${y}–${y + 1}` : span ? `A.Y. - ${span[1]}–${span[2]}` : rest, t });
   }
   // Two exams of the same quiz in one year get "2025 (1)", "2025 (2)", oldest first.
   for (const items of groups.values()) {
