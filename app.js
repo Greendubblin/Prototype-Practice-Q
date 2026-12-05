@@ -172,13 +172,14 @@ function applyTheme() {
 let timerHandle = null;
 async function start() {
   // Always open on the subject picker when there is more than one subject.
-  if (SUBJECTS.length > 1 && location.hash) history.replaceState(null, "", location.pathname + location.search);
+  if (SUBJECTS.length > 1 && location.hash && location.hash !== "#game") history.replaceState(null, "", location.pathname + location.search);
   load(); applyTheme();
   setupApp();
   $("#lock").onclick = lockNow;
   $("#theme").onclick = () => { S.dark = document.documentElement.dataset.theme !== "dark"; save(); applyTheme(); };
   $("#data").onclick = showDataModal;
   applySound();
+  $("#game").onclick = () => { location.hash = "game"; };
   $("#sound").onclick = () => { S.sound = S.sound === false; save(); applySound(); if (S.sound) playCorrect(); };
   window.addEventListener("hashchange", route);
   document.addEventListener("keydown", onKey);
@@ -199,8 +200,10 @@ async function start() {
 function route() {
   clearInterval(timerHandle);
   flash = null;
+  stopGame();
   if (lockedSubjects().length) return;
   SUBJECTS.forEach(applyEdits);
+  if (location.hash === "#game") { showGame(); return; }
   const s = subj(location.hash.slice(1));
   if (s) showDashboard(s);
   else if (SUBJECTS.length === 1 && !location.hash) location.replace("#" + SUBJECTS[0].id);

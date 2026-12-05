@@ -420,3 +420,20 @@ label.block select { width: 100%; }
 @media (max-width: 380px) { #update-toast span { white-space: normal; } }
 #update-toast b { color: var(--accent); }
 @media (display-mode: standalone) { #install { display: none; } }
+
+/* Grumpy Cat Run mini game */
+body:has(.game-page) .about { display: none; }
+.game-page { max-width: 900px; margin: 0 auto; }
+.game-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.game-top h2 { margin: 0; font-size: 1.2rem; font-weight: 800; }
+.game-wrap { background: var(--card); border: 1px solid var(--border); border-top: 5px solid var(--accent); border-radius: 22px; overflow: hidden; box-shadow: 0 6px 20px rgba(120, 80, 60, .08); }
+#game-canvas { display: block; width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+.game-pad { display: none; gap: 12px; margin-top: 12px; }
+.game-pad button { flex: 1; padding: 16px; font-size: 1.05rem; font-weight: 700; touch-action: none; user-select: none; -webkit-user-select: none; }
+.game-help { margin-top: 10px; text-align: center; }
+.game-help .g-touch { display: none; }
+@media (pointer: coarse) {
+  .game-pad { display: flex; }
+  .game-help .g-keys { display: none; }
+  .game-help .g-touch { display: inline; }
+}
