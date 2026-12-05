@@ -40,7 +40,10 @@ async function unlockWith(raw) {
   const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
   for (const s of lockedSubjects()) {
     const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(s.locked.iv) }, key, b64(s.locked.data));
-    s.questions = JSON.parse(new TextDecoder().decode(plain));
+    const bytes = s.locked.z === "gzip"
+      ? await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()
+      : plain;
+    s.questions = JSON.parse(new TextDecoder().decode(bytes));
     prepQuestions(s);
   }
 }
@@ -71,6 +74,10 @@ function showLock(onDone) {
     e.preventDefault();
     const pw = $("#pw").value;
     if (!pw) return;
+    if (!window.crypto?.subtle || !window.DecompressionStream) {
+      $("#pwmsg").textContent = "This browser is too old to open the quizzes. Open the link in Chrome or Safari instead."; $("#pwmsg").className = "small error";
+      return;
+    }
     $("#unlock").disabled = true; $("#pwmsg").textContent = "Checking…"; $("#pwmsg").className = "small muted";
     try {
       const raw = await deriveRaw(pw, lockedSubjects()[0].locked.salt);
@@ -900,9 +907,40 @@ function setupApp() {
   }
   let deferred = null;
   const btn = $("#install");
-  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; if (btn) btn.hidden = false; });
+  // Always offer Install unless we're already running as the installed app. When the browser
+  // can't show its own install prompt (iPhone/iPad, Messenger, Samsung etc.) we show the steps.
+  const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  if (btn) btn.hidden = installed;
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; });
   window.addEventListener("appinstalled", () => { deferred = null; if (btn) btn.hidden = true; });
-  if (btn) btn.onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null; btn.hidden = true; };
+  if (btn) btn.onclick = async () => {
+    if (deferred) { deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null; return; }
+    showInstallSteps();
+  };
+}
+function showInstallSteps() {
+  const ua = navigator.userAgent;
+  const inApp = /FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram|Line\/|MicroMessenger/i.test(ua);
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const steps = inApp
+    ? `<p>You're inside Messenger (or another app's browser), which can't install apps.</p>
+       <ol><li>Tap the <b>⋯</b> or <b>⋮</b> menu at the top right.</li>
+       <li>Choose <b>Open in ${ios ? "Safari" : "Chrome"}</b> (or "Open in browser").</li>
+       <li>Then tap <b>⬇ Install app</b> again there.</li></ol>`
+    : ios
+    ? `<ol><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (square with an arrow ↑).</li>
+       <li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>`
+    : `<ol><li>Tap the <b>⋮</b> menu at the top right of Chrome.</li>
+       <li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li><li>Tap <b>Install</b>.</li></ol>`;
+  const d = document.createElement("div");
+  d.id = "modal";
+  d.innerHTML = `<div class="card"><h3>Install the app</h3>${steps}
+    <p class="muted small">Once installed it opens from your home screen and works without signal.</p>
+    <div class="row"><span class="spacer"></span><button id="close">OK</button></div></div>`;
+  document.body.appendChild(d);
+  const close = () => d.remove();
+  d.querySelector("#close").onclick = close;
+  d.onclick = (e) => { if (e.target === d) close(); };
 }
 const GRUMPY_CAT = '<svg class="cat" viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">' +
   '<path d="M9 21 L8 6 Q8 4 10 5 L19 12 Q24 11 29 12 L38 5 Q40 4 40 6 L39 21 Q43 28 40 35 Q35 43 24 43 Q13 43 8 35 Q5 28 9 21 Z" fill="#55515c" stroke="#2b2733" stroke-width="2" stroke-linejoin="round"/>' +

@@ -15,7 +15,10 @@ if (!src || !password) {
   process.exit(1);
 }
 const ITER = 250000; // must match ITER in app.js
-const salt = crypto.randomBytes(16);
+// Reuse the current salt when there is one, so students who ticked "Keep me unlocked" stay unlocked.
+const old = fs.existsSync(out) && fs.readdirSync(out).find((f) => f.endsWith(".js"));
+const oldSalt = old && (fs.readFileSync(path.join(out, old), "utf8").match(/"salt":\s*"([^"]+)"/) || [])[1];
+const salt = oldSalt ? Buffer.from(oldSalt, "base64") : crypto.randomBytes(16);
 const key = crypto.pbkdf2Sync(password, salt, ITER, 32, "sha256");
 
 for (const file of fs.readdirSync(src).filter((f) => f.endsWith(".js"))) {
@@ -24,9 +27,11 @@ for (const file of fs.readdirSync(src).filter((f) => f.endsWith(".js"))) {
   const { questions, ...meta } = subject;
   const iv = crypto.randomBytes(12);
   const c = crypto.createCipheriv("aes-256-gcm", key, iv);
-  const data = Buffer.concat([c.update(JSON.stringify(questions), "utf8"), c.final(), c.getAuthTag()]);
+  // Gzip before encrypting: about half the download size (the browser unzips after decrypting).
+  const zipped = require("zlib").gzipSync(JSON.stringify(questions), { level: 9 });
+  const data = Buffer.concat([c.update(zipped), c.final(), c.getAuthTag()]);
   meta.count = questions.length;
-  meta.locked = { salt: salt.toString("base64"), iv: iv.toString("base64"), data: data.toString("base64") };
+  meta.locked = { salt: salt.toString("base64"), iv: iv.toString("base64"), z: "gzip", data: data.toString("base64") };
   fs.writeFileSync(path.join(out, file),
     "// Encrypted question bank, made by tools/lock.js. Edit the plain copy, then re-run the tool.\n" +
     "addSubject(" + JSON.stringify(meta, null, 1) + ");\n");
