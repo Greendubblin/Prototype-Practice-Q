@@ -959,8 +959,8 @@ const GRUMPY_CAT = '<svg class="cat" viewBox="0 0 48 48" width="36" height="36" 
   '</svg>';
 // Update popup. The "What's new" list comes from changelog.json (edit that file on each deploy).
 // "Later" hides it for this browser session. It waits while a quiz/exam is in progress.
-function showUpdate(worker) {
-  if (window.__updShown || sessionStorage.getItem("updLater")) return;
+function showUpdate(worker, force) {
+  if (window.__updShown || (!force && sessionStorage.getItem("updLater"))) { if (!window.__updShown) updButton(worker); return; }
   if (document.querySelector(".quizbar")) { clearTimeout(window.__updWait); window.__updWait = setTimeout(() => showUpdate(worker), 3000); return; }
   window.__updShown = true;
   const d = document.createElement("div");
@@ -977,8 +977,17 @@ function showUpdate(worker) {
       v.changes.map((x) => `<li><span class="upd-tag">${esc(x.tag)}</span><span>${esc(x.text)}</span></li>`).join("")}</ul>`
       : `<p class="upd-list muted small">Small fixes and improvements.</p>`;
   }).catch(() => { const l = d.querySelector(".upd-list"); if (l) l.textContent = "Small fixes and improvements."; });
-  d.querySelector("#upd-later").onclick = () => { sessionStorage.setItem("updLater", "1"); d.remove(); };
+  d.querySelector("#upd-later").onclick = () => { sessionStorage.setItem("updLater", "1"); d.remove(); window.__updShown = false; updButton(worker); };
   d.querySelector("#upd-now").onclick = (e) => { e.target.disabled = true; e.target.textContent = "Updating…"; window.__swRefresh = true; worker.postMessage("skipWaiting"); };
+}
+// After "Later": a small "Update" button in the header reopens the popup.
+function updButton(worker) {
+  if ($("#upd-btn")) return;
+  const b = document.createElement("button");
+  b.id = "upd-btn"; b.className = "small"; b.title = "Update available";
+  b.innerHTML = '⟳<span class="lbl"> Update</span>';
+  b.onclick = () => { b.remove(); showUpdate(worker, true); };
+  const i = $("#install"); i ? i.before(b) : document.body.append(b);
 }
 function toast(msg) {
   const old = $("#toast"); if (old) old.remove();

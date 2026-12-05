@@ -413,6 +413,7 @@ label.block select { width: 100%; }
 .wday.today { color: var(--accent); }
 .wday.today i { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* "New questions available" notice (sw.js update) */
+#upd-btn { border-color: var(--accent); color: var(--accent); font-weight: 700; }
 #modal.upd-modal { background: rgba(40,30,25,.45); z-index: 70; }
 .upd-card { max-width: 420px !important; border-top: 5px solid var(--accent); border-radius: 22px; padding: 22px; }
 .upd-head { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
