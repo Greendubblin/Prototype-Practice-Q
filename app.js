@@ -180,6 +180,7 @@ async function start() {
   $("#sound").onclick = () => { S.sound = S.sound === false; save(); applySound(); if (S.sound) playCorrect(); };
   window.addEventListener("hashchange", route);
   document.addEventListener("keydown", onKey);
+  document.addEventListener("keydown", onFlashKey);
   // A link to the page we're already on (e.g. "Back to dashboard") doesn't fire hashchange.
   document.addEventListener("click", (e) => {
     const a = e.target.closest('a[href^="#"]');
@@ -195,6 +196,7 @@ async function start() {
 }
 function route() {
   clearInterval(timerHandle);
+  flash = null;
   if (lockedSubjects().length) return;
   SUBJECTS.forEach(applyEdits);
   const s = subj(location.hash.slice(1));
@@ -305,6 +307,7 @@ function showDashboard(s) {
     ${ses ? `<div class="card banner"><div><strong>Session in progress</strong><div class="muted">${esc(ses.label)} · question ${ses.index + 1} of ${ses.order.length}</div></div>
       <div class="row"><button class="primary" id="resume">Resume</button><button id="dismiss">Dismiss</button></div></div>` : ""}
     ${mockCard(s)}
+    ${toolsCard(s)}
     <div class="card">
       <h3>Session settings</h3>
       <div class="seg" id="mode">
@@ -359,6 +362,7 @@ function showDashboard(s) {
   $("#examTime").onchange = () => { $("#customWrap").hidden = $("#examTime").value !== "custom"; readPrefs(); };
   if ($("#all-subj")) $("#all-subj").onclick = (e) => { e.preventDefault(); location.hash = ""; showHome(); };
   wireMock(s);
+  wireTools(s, readPrefs);
   if (ses) {
     $("#resume").onclick = () => runSession(s);
     $("#dismiss").onclick = () => { S.session = null; save(); showDashboard(s); };
@@ -537,7 +541,7 @@ function choose(orig) {
   ses.answers[id] = orig;
   if (ses.mode === "practice") {
     const ok = orig === byId(s, id).answer;
-    prog(s.id)[id] = { ok, t: Date.now() };
+    recordAnswer(s.id, id, ok);
     ses.locked[id] = true;
     if (ok) playCorrect(); else playWrong();
   }
@@ -573,7 +577,7 @@ function reallyFinish() {
   const { s, ses } = current;
   if (ses.mode === "quiz") {
     ses.order.forEach((id) => {
-      if (ses.answers[id] != null) prog(s.id)[id] = { ok: ses.answers[id] === byId(s, id).answer, t: Date.now() };
+      if (ses.answers[id] != null) recordAnswer(s.id, id, ses.answers[id] === byId(s, id).answer);
     });
   }
   if (ses.mock && !ses.recorded) {
@@ -755,6 +759,244 @@ function topicBreakdown(rows) {
   </div>`;
 }
 
+// ---------- answers, smart review (spaced repetition) ----------
+// Every graded answer goes through recordAnswer. A wrong answer (or "Didn't
+// know" on a flashcard) puts the question in smart review, due again in 1 day.
+// Each correct answer there pushes it further out (3, 7, 14 days); one more
+// correct answer after that and it graduates (leaves smart review).
+// S.srs[subjectId][questionId] = { box, due } — saved in this browser only.
+const DAY = 86400000;
+const SRS_DAYS = [1, 3, 7, 14];
+const srs = (sid) => ((S.srs = S.srs || {})[sid] = S.srs[sid] || {});
+function recordAnswer(sid, id, ok) {
+  prog(sid)[id] = { ok, t: Date.now() };
+  srsResult(sid, id, ok);
+}
+function srsResult(sid, id, ok) {
+  const r = srs(sid), e = r[id];
+  if (!ok) { r[id] = { box: 0, due: Date.now() + SRS_DAYS[0] * DAY }; return; }
+  if (!e) return;
+  if (e.box + 1 >= SRS_DAYS.length) { delete r[id]; return; }
+  e.box++; e.due = Date.now() + SRS_DAYS[e.box] * DAY;
+}
+// Questions already answered wrong before smart review existed join it, due now.
+function srsSeed(s) {
+  const p = prog(s.id), r = srs(s.id);
+  s.questions.forEach((q) => { if (p[q.id] && p[q.id].ok === false && !r[q.id]) r[q.id] = { box: 0, due: p[q.id].t || 0 }; });
+}
+function srsStatus(s) {
+  srsSeed(s);
+  const r = srs(s.id), now = Date.now(), ids = new Set(s.questions.map((q) => q.id));
+  const all = Object.entries(r).filter(([id]) => ids.has(id));
+  const due = all.filter(([, e]) => e.due <= now).map(([id]) => byId(s, id));
+  const next = all.filter(([, e]) => e.due > now).reduce((m, [, e]) => Math.min(m, e.due), Infinity);
+  return { due, total: all.length, next };
+}
+const whenText = (t) => {
+  const d = Math.ceil((t - Date.now()) / DAY);
+  return d <= 1 ? "tomorrow" : `in ${d} days`;
+};
+
+// ---------- study tools card: accuracy by topic, smart review, flashcards ----------
+function toolsCard(s) {
+  const st = srsStatus(s), p = prog(s.id);
+  const answered = s.questions.filter((q) => p[q.id]).length;
+  return `
+    <div class="tools">
+      <button class="card tool" id="t-acc">
+        <span class="plabel">📊 Accuracy by topic</span>
+        <strong>See your weak topics</strong>
+        <span class="muted small">${answered ? `Score in each topic, weakest first` : "Answer a few questions first"}</span>
+      </button>
+      <button class="card tool" id="t-srs">
+        <span class="plabel">🔁 Smart review</span>
+        <strong>${st.due.length ? `${st.due.length} due now` : "Nothing due"}</strong>
+        <span class="muted small">${st.due.length ? "Questions you missed, back for another try" : st.total ? `${st.total} waiting · next ${whenText(st.next)}` : "Missed questions come back here"}</span>
+      </button>
+      <button class="card tool" id="t-fc">
+        <span class="plabel">🃏 Flashcards</span>
+        <strong>Quick recall</strong>
+        <span class="muted small">Tap to reveal, then mark if you knew it</span>
+      </button>
+    </div>`;
+}
+function wireTools(s, readPrefs) {
+  $("#t-acc").onclick = () => showAccuracy(s, readPrefs);
+  $("#t-srs").onclick = () => {
+    const st = srsStatus(s);
+    if (!st.due.length) { toast(st.total ? `Nothing due yet. Next review ${whenText(st.next)}.` : "No missed questions yet. Questions you get wrong will come back here."); return; }
+    newSession(s, st.due, "Smart review", Object.assign({}, readPrefs(), { mode: "practice", shufQ: true, limit: "all", timer: 0, examTime: 0, mock: false }));
+  };
+  $("#t-fc").onclick = () => pickFlashDeck(s);
+}
+function toast(msg) {
+  const old = $("#toast"); if (old) old.remove();
+  const t = document.createElement("div");
+  t.id = "toast"; t.textContent = msg;
+  document.body.append(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+// ---------- accuracy by topic ----------
+// Uses each question's latest answer, like the Accuracy stat on the dashboard.
+function showAccuracy(s, readPrefs) {
+  clearInterval(timerHandle);
+  const p = prog(s.id);
+  const topics = uniq(s.questions.map((q) => q.topic));
+  const rows = topics.map((t) => {
+    const list = s.questions.filter((q) => q.topic === t);
+    const ans = list.filter((q) => p[q.id]), ok = ans.filter((q) => p[q.id].ok).length;
+    return { t, list, n: list.length, a: ans.length, ok, pc: ans.length ? Math.round((ok / ans.length) * 100) : null };
+  });
+  rows.sort((x, y) => (x.pc == null) - (y.pc == null) || (x.pc ?? 0) - (y.pc ?? 0) || y.a - x.a || x.t.localeCompare(y.t));
+  const tone = (pc) => (pc < 60 ? "lo" : pc < 75 ? "mid" : "hi");
+  const tot = rows.reduce((m, r) => ({ a: m.a + r.a, ok: m.ok + r.ok }), { a: 0, ok: 0 });
+  app().innerHTML = `
+    <div class="card review-head">
+      <div class="row"><button id="ac-back">← Back</button></div>
+      <h2>📊 Accuracy by topic</h2>
+      <div class="muted small">${esc(s.title)} · Overall ${pct(tot.ok, tot.a)} on ${tot.a} answered. Weakest topics first. Tap a topic to practice it.</div>
+      <div class="legend muted small"><span class="dot lo"></span>Below 60% <span class="dot mid"></span>60–74% <span class="dot hi"></span>75% and up</div>
+    </div>
+    ${rows.length ? `<div class="decks">${rows.map((r, i) => `
+      <button class="card deck acard ${r.pc == null ? "none" : tone(r.pc)}" data-i="${i}">
+        <span class="plabel">Topic</span>
+        <strong class="ptitle">${esc(r.t)}</strong>
+        <span class="apct">${r.pc == null ? "—" : r.pc + "%"}</span>
+        <span class="pmeta"><span>${r.a ? `${r.ok}/${r.a} correct` : "Not started"}</span><span>${r.a}/${r.n} answered</span></span>
+        <span class="pbar"><i style="width:${r.pc ?? 0}%"></i></span>
+      </button>`).join("")}</div>` : `<p class="muted">This subject has no topics yet.</p>`}
+    <div class="row review-foot"><button id="ac-back2">← Back to dashboard</button></div>`;
+  const back = () => { showDashboard(s); window.scrollTo(0, 0); };
+  $("#ac-back").onclick = back; $("#ac-back2").onclick = back;
+  app().querySelectorAll(".acard").forEach((b) => b.onclick = () => {
+    const r = rows[+b.dataset.i];
+    newSession(s, r.list, r.t, Object.assign({ mode: "practice", shufQ: true, shufC: false, limit: "all", timer: 60, examTime: 0 }, S.prefs));
+  });
+  window.scrollTo(0, 0);
+}
+
+// ---------- flashcards ----------
+// See the question, tap to reveal the answer and rationale, then mark
+// "Knew it" or "Didn't know". "Didn't know" puts the card in smart review.
+let flash = null; // { s, cards, i, shown, knew: [], missed: [] }
+function pickFlashDeck(s) {
+  const qs = s.questions, p = prog(s.id);
+  const groups = [["Quick decks", [["all", "All questions", qs], ["weak", "Weak spots", qs.filter((q) => p[q.id] && !p[q.id].ok)], ["saved", "Bookmarked", qs.filter((q) => isMarked(s.id, q.id))], ["srs", "Smart review (all waiting)", qs.filter((q) => srs(s.id)[q.id])]]]];
+  const ex = []; examGroups(uniq(qs.map((q) => q.exam))).forEach((g) => g.items.forEach((it) => ex.push(["exam:" + it.exam, (g.name ? g.name + " · " : "") + it.label, qs.filter((q) => q.exam === it.exam)])));
+  if (ex.length) groups.push(["Past exams", ex]);
+  const tp = uniq(qs.map((q) => q.topic)).sort().map((t) => ["topic:" + t, t, qs.filter((q) => q.topic === t)]);
+  if (tp.length) groups.push(["Topics", tp]);
+  const all = groups.flatMap((g) => g[1]);
+  const last = S.flashPrefs || { deck: "all", count: "25" };
+  const d = document.createElement("div");
+  d.id = "modal";
+  d.innerHTML = `<div class="card">
+    <h3>🃏 Flashcards</h3>
+    <p class="muted small">See the question, tap to reveal the answer, then mark whether you knew it. Cards you didn't know go to smart review.</p>
+    <label class="block">Deck <select id="fcdeck">${groups.map(([g, items]) => `<optgroup label="${esc(g)}">${items.map(([k, label, list]) => `<option value="${esc(k)}" ${k === last.deck ? "selected" : ""} ${list.length ? "" : "disabled"}>${esc(label)} (${list.length})</option>`).join("")}</optgroup>`).join("")}</select></label>
+    <div class="row">
+      <label>Cards <select id="fccount">${["10", "25", "50", "all"].map((v) => `<option value="${v}" ${String(last.count) === v ? "selected" : ""}>${v === "all" ? "All" : v}</option>`).join("")}</select></label>
+      <label><input type="checkbox" id="fcshuf" ${last.shuffle === false ? "" : "checked"}> Shuffle</label>
+    </div>
+    <div class="row"><button id="fcgo" class="primary">Start flashcards</button><button id="fcno">Cancel</button></div>
+  </div>`;
+  document.body.append(d);
+  const close = () => d.remove();
+  d.onclick = (e) => { if (e.target === d) close(); };
+  $("#fcno").onclick = close;
+  $("#fcgo").onclick = () => {
+    const key = $("#fcdeck").value, found = all.find((x) => x[0] === key);
+    if (!found || !found[2].length) return;
+    S.flashPrefs = { deck: key, count: $("#fccount").value, shuffle: $("#fcshuf").checked }; save();
+    let cards = S.flashPrefs.shuffle ? shuffle(found[2]) : found[2].slice();
+    if (S.flashPrefs.count !== "all") cards = cards.slice(0, +S.flashPrefs.count);
+    close();
+    startFlash(s, cards, found[1]);
+  };
+}
+function startFlash(s, cards, label) {
+  clearInterval(timerHandle);
+  current = null;
+  flash = { s, cards, label, i: 0, shown: false, knew: [], missed: [] };
+  drawFlash();
+}
+function drawFlash() {
+  const f = flash, q = f.cards[f.i], n = f.cards.length;
+  app().innerHTML = `
+    <div class="quizbar">
+      <a href="#${esc(f.s.id)}" class="muted" id="fc-home">← Home</a>
+      <span class="muted">🃏 ${esc(f.label)}</span>
+      <span class="spacer"></span>
+      <span class="muted">${f.i + 1} / ${n}</span>
+      <button id="fc-end" class="small primary">Finish</button>
+    </div>
+    <div class="progress"><div style="width:${(f.i / n) * 100}%"></div></div>
+    <div class="card flashcard ${f.shown ? "shown" : ""}">
+      <div class="qhead"><span class="muted">Card ${f.i + 1} of ${n}${q.topic ? " · " + esc(q.topic) : ""}</span>
+        <span class="qtools"><button id="mark" class="star-btn" title="Bookmark (S)">${isMarked(f.s.id, q.id) ? "★" : "☆"}</button></span></div>
+      <p class="qtext">${esc(q.q)}</p>
+      ${q.image ? `<img class="fig" src="${esc(q.image)}" alt="Exam figure" title="Click to enlarge">` : ""}
+      <div class="options">${q.options.map((o, k) => `<div class="opt ${f.shown && k === q.answer ? "correct" : ""}"><b>${L(k)}</b><span>${esc(o)}</span>${f.shown && k === q.answer ? `<em class="tick">✓</em>` : ""}</div>`).join("")}</div>
+      ${f.shown ? `
+        ${q.explanation ? `<div class="explanation"><strong>💡 Rationale</strong><p>${esc(q.explanation)}</p></div>` : ""}
+        ${q.caveat ? `<div class="caveat"><strong>⚠ Questionable item</strong><p>${esc(q.caveat)}</p></div>` : ""}
+        <div class="row fcmark"><button id="fc-no" class="fc-no">✗ Didn't know</button><button id="fc-yes" class="fc-yes">✓ Knew it</button></div>`
+      : `<div class="row fcmark"><button id="fc-show" class="primary">Show answer</button></div>`}
+      <p class="muted small keys">Keys: Space shows the answer · K knew it · D didn't know · S bookmark</p>
+    </div>`;
+  if ($("#fc-show")) $("#fc-show").onclick = () => { f.shown = true; drawFlash(); };
+  if ($("#fc-yes")) $("#fc-yes").onclick = () => flashMark(true);
+  if ($("#fc-no")) $("#fc-no").onclick = () => flashMark(false);
+  $("#fc-end").onclick = flashDone;
+  $("#fc-home").onclick = () => { flash = null; };
+  $("#mark").onclick = () => { toggleMark(f.s.id, q.id); drawFlash(); };
+  const fig = app().querySelector(".fig");
+  if (fig) fig.onclick = () => openLightbox(q.image);
+}
+function flashMark(knew) {
+  const f = flash, q = f.cards[f.i];
+  (knew ? f.knew : f.missed).push(q);
+  srsResult(f.s.id, q.id, knew);
+  save();
+  if (knew) playCorrect();
+  if (f.i + 1 < f.cards.length) { f.i++; f.shown = false; drawFlash(); window.scrollTo(0, 0); }
+  else flashDone();
+}
+function flashDone() {
+  const f = flash, seen = f.knew.length + f.missed.length;
+  flash = null;
+  app().innerHTML = `
+    <div class="card result">
+      <div class="muted">Flashcards done · ${esc(f.label)}</div>
+      <div class="score">${pct(f.knew.length, seen)}</div>
+      <div class="stats">
+        <div class="stat"><span class="muted">Knew it</span><b>${f.knew.length}</b></div>
+        <div class="stat"><span class="muted">Didn't know</span><b>${f.missed.length}</b></div>
+        <div class="stat"><span class="muted">Skipped</span><b>${f.cards.length - seen}</b></div>
+      </div>
+      ${f.missed.length ? `<p class="muted small">The ${f.missed.length} you didn't know are in smart review, due again tomorrow.</p>` : ""}
+      <div class="row">
+        ${f.missed.length ? `<button class="primary" id="fc-again">Go again with the ones I didn't know (${f.missed.length})</button>` : ""}
+        <button id="fc-new">New flashcards</button>
+        <a class="button" href="#${esc(f.s.id)}">Back to dashboard</a>
+      </div>
+    </div>`;
+  if ($("#fc-again")) $("#fc-again").onclick = () => startFlash(f.s, shuffle(f.missed), f.label + " · again");
+  $("#fc-new").onclick = () => pickFlashDeck(f.s);
+  window.scrollTo(0, 0);
+}
+function onFlashKey(e) {
+  if (!flash || !app().querySelector(".flashcard") || e.target.matches("input, select, textarea") || $("#modal")) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if ($("#lightbox")) { if (e.key === "Escape") $("#lightbox").remove(); return; }
+  const k = e.key.toUpperCase();
+  if ((e.key === " " || e.key === "Enter") && $("#fc-show")) { e.preventDefault(); $("#fc-show").click(); }
+  else if (k === "K" && $("#fc-yes")) $("#fc-yes").click();
+  else if (k === "D" && $("#fc-no")) $("#fc-no").click();
+  else if (k === "S") $("#mark").click();
+}
+
 // ---------- keyboard ----------
 function onKey(e) {
   if (!current || !S.session || S.session.done || e.target.matches("input, select, textarea")) return;
@@ -893,7 +1135,7 @@ function confirmReset(s, name, kind, list, whole) {
   d.onclick = (e) => { if (e.target === d) close(); };
   $("#no").onclick = close;
   $("#yes").onclick = () => {
-    list.forEach((q) => delete p[q.id]);
+    list.forEach((q) => { delete p[q.id]; delete srs(s.id)[q.id]; });
     if (whole) {
       if (S.mockHistory) delete S.mockHistory[s.id];
       if (S.session && S.session.subject === s.id) S.session = null;
@@ -909,7 +1151,7 @@ function showDataModal() {
   d.id = "modal";
   d.innerHTML = `<div class="card">
     <h3>Your saved data</h3>
-    <p class="muted">Your answers, bookmarks, mock exam scores, settings, dark mode, sound setting and any session in progress are saved automatically in this browser only. Export a backup to move them to another device.</p>
+    <p class="muted">Your answers, bookmarks, mock exam scores, smart review schedule, settings, dark mode, sound setting and any session in progress are saved automatically in this browser only. Export a backup to move them to another device.</p>
     <div class="row">
       <button id="exp">Export backup</button>
       <label class="button">Import backup<input type="file" id="imp" accept=".json,application/json" hidden></label>

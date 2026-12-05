@@ -346,9 +346,9 @@ body:has(.quizbar) .about { display: none; }
 
 /* Review answers: read-only scrollable list from a past exam or topic menu */
 .review-head h2 { margin: 10px 0 4px; }
-.review.answers .opt { border: 1px solid var(--border); border-radius: 12px; background: var(--card); align-items: center; }
-.review.answers .opt.correct { background: var(--ok); border-color: var(--ok-b); font-weight: 600; animation: none; }
-.review.answers .opt .tick { margin-left: auto; font-style: normal; font-weight: 800; color: var(--ok-b); }
+.review.answers .opt, .flashcard .opt { border: 1px solid var(--border); border-radius: 12px; background: var(--card); align-items: center; }
+.review.answers .opt.correct, .flashcard .opt.correct { background: var(--ok); border-color: var(--ok-b); font-weight: 600; animation: none; }
+.review.answers .opt .tick, .flashcard .opt .tick { margin-left: auto; font-style: normal; font-weight: 800; color: var(--ok-b); }
 .review-foot { margin: 8px 0 4px; }
 /* past exam and topic cards: label, big title, "N items" pill, practiced line, thin progress bar */
 .pwrap .deck.pcard { text-align: left; display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 14px 16px 16px; padding-right: 16px; border: 1.5px solid var(--accent); border-radius: 16px; background: var(--card); }
@@ -364,3 +364,31 @@ body:has(.quizbar) .about { display: none; }
 .decks:has(.pwrap) { grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
 .pcard > * { align-self: stretch !important; grid-row: auto !important; }
 .pcard .pmeta { margin-top: auto; }
+
+/* study tools: accuracy by topic, smart review, flashcards */
+.tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+.tool { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; margin: 0; padding: 14px 16px; border: 1.5px solid var(--accent); border-radius: 16px; }
+.tool .plabel, .acard .plabel { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.tool strong { font-size: 1.1rem; font-weight: 800; }
+@media (max-width: 640px) { .tools { grid-template-columns: 1fr; } }
+.legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 99px; margin-right: -6px; }
+.dot.lo { background: var(--bad-b); } .dot.mid { background: var(--warn-b); } .dot.hi { background: var(--ok-b); }
+.deck.acard { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 14px 16px 16px; border: 1.5px solid var(--accent); border-radius: 16px; text-align: left; }
+.acard .ptitle { font-size: 1.1rem; font-weight: 800; line-height: 1.25; padding-right: 70px; }
+.acard .apct { position: absolute; top: 12px; right: 16px; font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.acard .pmeta { display: flex; justify-content: space-between; gap: 10px; font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.acard .pbar { display: block; height: 5px; border-radius: 99px; background: var(--border); overflow: hidden; }
+.acard .pbar i { display: block; height: 100%; border-radius: 99px; }
+.acard.lo .apct { color: var(--bad-b); } .acard.lo .pbar i { background: var(--bad-b); }
+.acard.mid .apct { color: var(--warn-b); } .acard.mid .pbar i { background: var(--warn-b); }
+.acard.hi .apct { color: var(--ok-b); } .acard.hi .pbar i { background: var(--ok-b); }
+.acard.none .apct { color: var(--muted); }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; max-width: min(92vw, 460px); padding: 10px 16px; border-radius: 12px; background: var(--text); color: var(--bg); font-size: .92rem; box-shadow: 0 6px 24px rgba(0,0,0,.18); text-align: center; }
+label.block { display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin-top: 8px; }
+label.block select { width: 100%; }
+.flashcard { border: 1.5px solid var(--accent); border-radius: 16px; }
+.flashcard .opt { cursor: default; }
+.fcmark { justify-content: center; }
+.fcmark button { min-width: 150px; font-weight: 700; }
+.fc-yes { background: var(--ok); border-color: var(--ok-b); color: var(--text); }
+.fc-no { background: var(--bad); border-color: var(--bad-b); color: var(--text); }
