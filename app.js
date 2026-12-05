@@ -63,7 +63,7 @@ function showLock(onDone) {
     <form class="card lockcard" id="lockform">
       <div class="lockicon">🔒</div>
       <h2>This site is locked</h2>
-      <p class="muted">Enter the password to open the practice quizzes.</p>
+      <p class="muted">Enter the password to open Wuizzme.</p>
       <input type="password" id="pw" placeholder="Password" autocomplete="current-password" autofocus>
       <label class="small"><input type="checkbox" id="remember" checked> Keep me unlocked on this device</label>
       <button class="primary" id="unlock">Unlock</button>

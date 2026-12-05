@@ -2,6 +2,16 @@
   "_howto": "Add the newest version at the TOP. Each item: a category label and a short line. Keep it to a few bullets.",
   "versions": [
     {
+      "version": 58,
+      "date": "Dec 5, 2026",
+      "changes": [
+        {
+          "tag": "New name",
+          "text": "Practice Quizzes is now called Wuizzme"
+        }
+      ]
+    },
+    {
       "version": 57,
       "date": "Dec 5, 2026",
       "changes": [

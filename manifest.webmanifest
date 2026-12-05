@@ -1,6 +1,6 @@
 {
-  "name": "Practice Quizzes",
-  "short_name": "Quizzes",
+  "name": "Wuizzme",
+  "short_name": "Wuizzme",
   "description": "Practice quizzes and mock exams that work offline.",
   "id": "./",
   "start_url": "./",
