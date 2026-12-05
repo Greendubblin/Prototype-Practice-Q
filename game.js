@@ -164,7 +164,7 @@ function updateGame(dt, now) {
     if (b.x + pad < o.x + o.w - pad && b.x + b.w - pad > o.x + pad && b.y + pad < o.y + o.h - 2 && b.y + b.h - pad > o.y + 2) {
       G.state = "over"; G.overAt = now; G.jumpHeld = false;
       G.newBest = G.best > 0 && G.score > G.best;
-      if (G.score > G.best) { G.best = G.score; G.newBest = true; S.catBest = G.best; save(); }
+      if (G.score > G.best) { G.best = G.score; S.catBest = G.best; save(); }
       playWrong();
       return;
     }
