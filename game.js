@@ -8,15 +8,19 @@ function showGame() {
   app().innerHTML = `
     <div class="game-page">
       <div class="game-top">
-        <a class="button small" href="#" id="game-back">← Back</a>
+        <a class="button small" href="#game" id="game-back">← Games</a>
         <h2>Grumpy Cat Run</h2>
       </div>
-      <div class="game-wrap"><canvas id="game-canvas" aria-label="Grumpy Cat Run game"></canvas></div>
-      <div class="game-pad">
-        <button type="button" id="g-jump" class="primary">⬆ Jump</button>
-        <button type="button" id="g-duck">⬇ Duck</button>
+      <div class="game-layout">
+        <div class="game-main">
+          <div class="game-wrap"><canvas id="game-canvas" aria-label="Grumpy Cat Run game"></canvas></div>
+          <div class="game-pad">
+            <button type="button" id="g-jump" class="primary">⬆ Jump</button>
+            <button type="button" id="g-duck">⬇ Duck</button>
+          </div>
+        </div>
+        ${gameGuide([["👆 Tap", "Tap the game or the Jump button to jump"], ["⬇ Duck", "Hold Duck to slide under flying syringes"], ["Space ↑", "Jump on a keyboard (hold to jump higher)"], ["↓", "Duck on a keyboard"], ["💊 📚", "Jump over pill bottles and books"]])}
       </div>
-      <p class="muted small game-help"><span class="g-keys">Press <b>Space</b> or <b>↑</b> to jump (hold to jump higher), <b>↓</b> to duck.</span><span class="g-touch">Tap the game to jump, hold <b>Duck</b> to slide under syringes.</span> Your best score is saved on this device.</p>
     </div>`;
   const c = $("#game-canvas");
   G = {
@@ -92,7 +96,7 @@ function onGameKey(e) {
   } else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
     e.preventDefault();
     G.duckKey = down;
-  } else if (e.key === "Escape" && down) location.hash = "";
+  } else if (e.key === "Escape" && down) location.hash = "game";
 }
 document.addEventListener("keydown", onGameKey);
 document.addEventListener("keyup", onGameKey);

@@ -179,7 +179,7 @@ function applyTheme() {
 let timerHandle = null;
 async function start() {
   // Always open on the subject picker when there is more than one subject.
-  if (SUBJECTS.length > 1 && location.hash && location.hash !== "#game") history.replaceState(null, "", location.pathname + location.search);
+  if (SUBJECTS.length > 1 && location.hash && !location.hash.startsWith("#game")) history.replaceState(null, "", location.pathname + location.search);
   load(); applyTheme();
   setupApp();
   $("#lock").onclick = lockNow;
@@ -207,10 +207,12 @@ async function start() {
 function route() {
   clearInterval(timerHandle);
   flash = null;
-  stopGame();
+  stopGame(); stopMini();
   if (lockedSubjects().length) return;
   SUBJECTS.forEach(applyEdits);
-  if (location.hash === "#game") { showGame(); return; }
+  if (location.hash === "#game") { showGameMenu(); return; }
+  if (location.hash === "#game/run") { showGame(); return; }
+  if (location.hash.startsWith("#game/")) { showMini(location.hash.slice(6)); return; }
   const s = subj(location.hash.slice(1));
   if (s) showDashboard(s);
   else if (SUBJECTS.length === 1 && !location.hash) location.replace("#" + SUBJECTS[0].id);
@@ -1327,7 +1329,7 @@ const INFO = {
     <section class="howsec" style="--sb: var(--t2); --sbb: var(--t2b)"><h4><span class="howico">📝</span>Ways to practice</h4><ul><li><b>Mock exam</b><span>random timed mix, per-topic results</span></li><li><b>Past exams</b><span>grouped by Quiz 1, 2, 3</span></li><li><b>Study by topic</b><span>questions grouped by concept</span></li><li><b>✨ AI-generated sets</b><span>extra high-yield practice</span></li></ul></section>
     <section class="howsec" style="--sb: var(--t4); --sbb: var(--t4b)"><h4><span class="howico">🧠</span>Study tools</h4><ul><li><b>Smart review</b><span>missed items return on 1, 3, 7, 14 days</span></li><li><b>Flashcards</b><span>quick recall drills</span></li><li><b>Bookmarks</b><span>save questions for later (key S)</span></li><li><b>⋮ menu</b><span>Review answers, Reset, Edit question</span></li></ul></section>
     <section class="howsec" style="--sb: var(--t3); --sbb: var(--t3b)"><h4><span class="howico">📈</span>Track progress</h4><ul><li><b>Accuracy by topic</b><span>weakest topics first</span></li><li><b>Daily goal</b><span>hit your target, keep the streak</span></li><li><b>Mock scores</b><span>your last 10 are saved</span></li></ul></section>
-    <section class="howsec howwide" style="--sb: var(--info); --sbb: var(--info-b)"><h4><span class="howico">✨</span>Extras</h4><div class="howchips"><span>🔔 Sound</span><span>☾ Dark mode</span><span>💾 Backup &amp; import</span><span>⬇ Install app (offline)</span><span>😾 Take a Break game</span></div></section>
+    <section class="howsec howwide" style="--sb: var(--info); --sbb: var(--info-b)"><h4><span class="howico">✨</span>Extras</h4><div class="howchips"><span>🔔 Sound</span><span>☾ Dark mode</span><span>💾 Backup &amp; import</span><span>⬇ Install app (offline)</span><span>😾 Take a Break games</span></div></section>
   </div>`],
   faq: ["FAQ", `<p class="big">Why make this?</p><p>Made solely for my learning.</p>`],
   privacy: ["Privacy", `<p>Rest assured, your data is saved on your device and I don't have access to your progress.</p>`],
