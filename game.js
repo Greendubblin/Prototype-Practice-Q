@@ -1,5 +1,5 @@
 // ---------- Grumpy Cat Run: a small endless-runner mini game ----------
-// Opened from the 😾 header button (#game). Jump over pill bottles and book stacks,
+// Opened from the 😾 header button (#game). Pixel-art orange tabby jumps over pill bottles and book stacks,
 // duck under flying syringes. Best score is saved in this browser only (S.catBest).
 const GAME_H = 200, GROUND = 172, CAT_X = 46;
 let G = null; // running game state
@@ -21,9 +21,8 @@ function showGame() {
   const c = $("#game-canvas");
   G = {
     c, ctx: c.getContext("2d"), state: "ready", t: 0, last: 0, raf: 0,
-    best: S.catBest || 0, colors: null, catImg: new Image(),
+    best: S.catBest || 0, colors: null,
   };
-  G.catImg.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(GRUMPY_CAT.replace('class="cat" ', 'xmlns="http://www.w3.org/2000/svg" '));
   resetGame();
   sizeGame();
 
@@ -124,11 +123,6 @@ function gameFrame(now) {
   G.raf = requestAnimationFrame(gameFrame);
 }
 
-function catBox() {
-  const duck = gameDucking() && G.onGround;
-  return duck ? { x: CAT_X + 2, y: GROUND - 24, w: 52, h: 24 } : { x: CAT_X + 4, y: GROUND - 44 + G.y, w: 42, h: 42 };
-}
-
 function updateGame(dt, now) {
   G.t += dt;
   G.speed = Math.min(760, 300 + G.dist / 42);
@@ -171,153 +165,215 @@ function updateGame(dt, now) {
   }
 }
 
+// ----- pixel art -----
+// Everything is drawn on a small low-resolution canvas (1 pixel = PX game units) and scaled up
+// with smoothing off, so the whole scene is crisp pixel art. Sprites are built from colour codes;
+// a dark outline is added around every sprite automatically.
+const PX = 2;
+const PAL = {
+  o: "#f29a45", d: "#cf6a2c", c: "#fde6c4", p: "#f4a3a0", k: "#2a2233", w: "#ffffff",
+  r: "#ff5a5f", y: "#f6a740", b: "#d9f0fb", B: "#5aa9e6", g: "#9b97a6", G: "#7bc47f", Y: "#f4c542", P: "#b28be0",
+};
+function makeSprite(w, h, paint, outline = true) {
+  const g = Array.from({ length: h }, () => Array(w).fill("."));
+  const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < h) g[y][x] = c; };
+  const rect = (x0, y0, x1, y1, c) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) set(x, y, c); };
+  paint(set, rect);
+  if (outline) {
+    const filled = (x, y) => x >= 0 && y >= 0 && x < w && y < h && g[y][x] !== "." && g[y][x] !== "_";
+    const add = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (g[y][x] === "." && (filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1))) add.push([x, y]);
+    add.forEach(([x, y]) => (g[y][x] = "k"));
+  }
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  const cx = cv.getContext("2d");
+  g.forEach((row, y) => row.forEach((c, x) => { if (PAL[c]) { cx.fillStyle = PAL[c]; cx.fillRect(x, y, 1, 1); } }));
+  return cv;
+}
+
+// Orange tabby cat, facing right. pose: run (frames 0-2), jump, duck.
+function catSprite(pose, step = 0) {
+  return makeSprite(32, 24, (set, rect) => {
+    const duck = pose === "duck";
+    const [bx0, by0, bx1, by1] = duck ? [6, 15, 23, 20] : [8, 9, 22, 16];
+    const hx = duck ? 21 : 20, hy = duck ? 11 : 4;
+    // tail (behind the body)
+    const tail = duck ? [[5, 16], [4, 15], [3, 15], [2, 14], [1, 14]]
+      : [[7, 10], [6, 9], [5, 8], [5, 7], [4, 6], [4, 5], [4 + (step === 1 ? 1 : 0), 4], [5 + (step === 1 ? 1 : 0), 3]];
+    tail.forEach(([x, y], i) => { const c = i >= tail.length - 2 ? "d" : "o"; set(x, y, c); set(x + 1, y, c); });
+    if (duck) { set(1, 15, "o"); }
+    // legs: far legs darker, drawn first
+    const legTop = by1 + 1, foot = 22;
+    const leg = (x, dx, c, top = legTop, bot = foot) => {
+      for (let y = top; y <= bot; y++) { const s = y >= bot - 2 ? dx : 0; set(x + s, y, c); set(x + s + 1, y, c); }
+    };
+    if (duck) { leg(7, -1, "d", 21, 22); leg(19, 1, "d", 21, 22); leg(10, -1, "o", 21, 22); leg(22, 1, "o", 21, 22); }
+    else if (pose === "jump") { leg(11, -2, "d", legTop, 20); leg(18, 2, "d", legTop, 20); leg(8, -2, "o", legTop, 21); leg(20, 2, "o", legTop, 21); }
+    else {
+      const F = [
+        [[12, 0], [18, 1], [8, -1], [21, 1]],   // stride
+        [[10, 0], [20, 0], [9, 0], [19, 0]],    // passing
+        [[8, -1], [21, 1], [12, 0], [18, 0]],   // other stride
+      ][step % 3];
+      leg(F[0][0], F[0][1], "d"); leg(F[1][0], F[1][1], "d"); leg(F[2][0], F[2][1], "o"); leg(F[3][0], F[3][1], "o");
+    }
+    // body with tabby stripes and a cream chest
+    rect(bx0, by0, bx1, by1, "o"); set(bx0, by0, "."); set(bx0, by1, ".");
+    [bx0 + 3, bx0 + 6, bx0 + 9].forEach((s) => { set(s, by0, "d"); set(s, by0 + 1, "d"); set(s + 1, by0 + 2, "d"); set(s + 1, by0 + 3, "d"); });
+    rect(bx1 - 1, by1 - 3, bx1 + 1, by1, "c");
+    // head
+    rect(hx, hy, hx + 9, hy + 8, "o"); set(hx, hy, "."); set(hx + 9, hy, "."); set(hx + 9, hy + 8, ".");
+    set(hx + 1, hy - 3, "o"); set(hx + 1, hy - 2, "o"); set(hx + 2, hy - 2, "p"); rect(hx + 1, hy - 1, hx + 3, hy - 1, "o"); set(hx + 2, hy - 1, "p");
+    set(hx + 8, hy - 3, "o"); set(hx + 8, hy - 2, "o"); set(hx + 7, hy - 2, "p"); rect(hx + 6, hy - 1, hx + 8, hy - 1, "o"); set(hx + 7, hy - 1, "p");
+    set(hx + 3, hy, "d"); set(hx + 5, hy, "d"); set(hx + 5, hy + 1, "d"); set(hx + 7, hy, "d"); set(hx + 1, hy + 4, "d"); set(hx + 1, hy + 5, "d");
+    rect(hx + 3, hy + 5, hx + 8, hy + 7, "c"); set(hx + 2, hy + 6, "c"); set(hx + 2, hy + 7, "c");
+    // eyes, nose and a grumpy little mouth
+    rect(hx + 3, hy + 3, hx + 4, hy + 4, "k"); set(hx + 3, hy + 3, "w");
+    rect(hx + 7, hy + 3, hx + 8, hy + 4, "k"); set(hx + 7, hy + 3, "w");
+    set(hx + 5, hy + 5, "p"); set(hx + 6, hy + 5, "p");
+    set(hx + 4, hy + 7, "k"); set(hx + 5, hy + 6, "k"); set(hx + 6, hy + 6, "k"); set(hx + 7, hy + 7, "k");
+  });
+}
+
+// obstacles
+function bottleSprite(big) {
+  const w = big ? 11 : 9, h = big ? 20 : 15;
+  return makeSprite(w + 2, h + 2, (set, rect) => {
+    rect(1, 1, w, 3, "w"); rect(2, 4, w - 1, h, "y");
+    const ly = Math.round(h * 0.45);
+    rect(3, ly, w - 2, ly + 5, "w");
+    const mx = Math.floor((w + 1) / 2);
+    rect(mx, ly + 1, mx, ly + 4, "r"); rect(mx - 1, ly + 2, mx + 1, ly + 3, "r"); set(mx + 1, ly + 1, "w");
+    set(w - 2, 5, "c"); set(w - 2, 6, "c");
+  });
+}
+function booksSprite(n, hues) {
+  const cols = ["r", "B", "Y", "G", "P"];
+  return makeSprite(19, n * 6 + 1, (set, rect) => {
+    for (let i = 0; i < n; i++) {
+      const y = n * 6 - (i + 1) * 6 + 1, sh = i % 2;
+      rect(1 + sh, y, 16 + sh, y + 4, cols[hues[i]]);
+      rect(13 + sh, y + 1, 15 + sh, y + 3, "w");
+      rect(3 + sh, y + 2, 7 + sh, y + 2, "w");
+      if (i) rect(1 + sh, y + 5, 16 + sh, y + 5, "k"); // line between books
+    }
+  });
+}
+function capsulesSprite(n) {
+  return makeSprite(n * 7 + 1, 13, (set, rect) => {
+    for (let i = 0; i < n; i++) {
+      const x = 1 + i * 7, c = i % 2 ? "B" : "r";
+      rect(x, 2, x + 4, 10, "w"); rect(x, 2, x + 4, 6, c); set(x, 2, "."); set(x + 4, 2, "."); set(x, 10, "."); set(x + 4, 10, ".");
+      rect(x + 1, 1, x + 3, 1, c); rect(x + 1, 11, x + 3, 11, "w"); set(x + 1, 3, "w");
+    }
+  });
+}
+const syringeSprite = () => makeSprite(26, 9, (set, rect) => {
+  rect(1, 4, 5, 4, "g"); rect(6, 2, 16, 6, "b"); rect(7, 3, 11, 5, "B");
+  [12, 14].forEach((x) => set(x, 2, "k"));
+  rect(17, 1, 17, 7, "r"); rect(18, 4, 21, 4, "g"); rect(22, 2, 23, 6, "g");
+});
+const cloudSprite = () => makeSprite(18, 7, (set, rect) => { rect(4, 1, 9, 2, "_"); rect(2, 3, 15, 4, "_"); rect(0, 5, 17, 6, "_"); }, false);
+
+function gameSprites() {
+  if (gameSprites.s) return gameSprites.s;
+  const s = {
+    run: [0, 1, 2].map((i) => catSprite("run", i)), jump: catSprite("jump"), duck: catSprite("duck"),
+    bottle: bottleSprite(false), bigBottle: bottleSprite(true), syringe: syringeSprite(),
+    caps2: capsulesSprite(2), caps3: capsulesSprite(3), books: {},
+  };
+  return (gameSprites.s = s);
+}
+
+function catBox() {
+  const duck = gameDucking() && G.onGround;
+  return duck ? { x: CAT_X + 12, y: GROUND - 24, w: 50, h: 24 } : { x: CAT_X + 16, y: GROUND - 40 + G.y, w: 42, h: 40 };
+}
+
 function makeObstacle() {
-  const x = G.W + 20, r = Math.random();
+  const x = G.W + 20, r = Math.random(), sp = gameSprites();
+  const ob = (kind, img, extra = {}) => ({ kind, img, x, w: img.width * PX, h: img.height * PX, y: GROUND - img.height * PX + PX, ...extra });
   if (G.score > 220 && r < 0.28) {
     // flying syringe at one of three heights: low (jump), middle (duck), high (run under)
     const lane = [GROUND - 20, GROUND - 38, GROUND - 74][Math.floor(Math.random() * 3)];
-    return { kind: "syringe", fly: true, x, y: lane - 8, w: 46, h: 14 };
+    const o = ob("syringe", sp.syringe, { fly: true }); o.y = lane - o.h / 2; return o;
   }
-  if (r < 0.55) {
-    const big = G.score > 120 && Math.random() < 0.4;
-    return { kind: "pill", x, y: GROUND - (big ? 40 : 30), w: big ? 22 : 18, h: big ? 40 : 30 };
-  }
+  if (r < 0.55) return ob("pill", G.score > 120 && Math.random() < 0.4 ? sp.bigBottle : sp.bottle);
   if (r < 0.8) {
     const n = 1 + Math.floor(Math.random() * Math.min(3, 1 + G.score / 150));
-    return { kind: "books", x, y: GROUND - n * 11, w: 34, h: n * 11, n, hues: Array.from({ length: n }, () => Math.floor(Math.random() * 4)) };
+    const hues = Array.from({ length: n }, () => Math.floor(Math.random() * 5));
+    return ob("books", booksSprite(n, hues));
   }
-  const n = G.score > 300 && Math.random() < 0.5 ? 3 : 2;
-  return { kind: "pills", x, y: GROUND - 22, w: 16 * n + 2, h: 22, n };
+  return ob("pills", G.score > 300 && Math.random() < 0.5 ? sp.caps3 : sp.caps2);
 }
 
-// ----- drawing -----
-function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+// 3x5 pixel font for the score
+const FONT = {
+  0: "111101101101111", 1: "010110010010111", 2: "111001111100111", 3: "111001111001111", 4: "101101111001001",
+  5: "111100111001111", 6: "111100111101111", 7: "111001010010010", 8: "111101111101111", 9: "111101111001111",
+  B: "110101110101110", E: "111100110100111", S: "111100111001111", T: "111010010010010", " ": "000000000000000",
+};
+function pixelText(cx, str, x, y, color) {
+  cx.fillStyle = color;
+  [...str].forEach((ch, i) => { const f = FONT[ch] || FONT[" "]; for (let k = 0; k < 15; k++) if (f[k] === "1") cx.fillRect(x + i * 4 + (k % 3), y + Math.floor(k / 3), 1, 1); });
+}
 
 function drawGame(now = performance.now()) {
-  const { ctx, colors: C } = G;
-  ctx.setTransform(G.scale, 0, 0, G.scale, 0, 0);
-  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, G.W, GAME_H);
+  const { ctx, colors: C } = G, sp = gameSprites();
+  const lw = Math.ceil(G.W / PX), lh = GAME_H / PX;
+  if (!G.lo || G.lo.width !== lw) { G.lo = document.createElement("canvas"); G.lo.width = lw; G.lo.height = lh; }
+  const cx = G.lo.getContext("2d"), P = (v) => Math.round(v / PX);
+  cx.fillStyle = C.bg; cx.fillRect(0, 0, lw, lh);
 
-  // background: soft clouds and little medical crosses
+  // background: pixel clouds and little medical crosses
   G.deco.forEach((d) => {
-    ctx.globalAlpha = C.dark ? 0.35 : 0.55;
+    const x = P(d.x), y = P(d.y);
     if (d.k === "cloud") {
-      ctx.fillStyle = C.soft;
-      ctx.beginPath(); ctx.ellipse(d.x, d.y, 22 * d.s, 8 * d.s, 0, 0, 7); ctx.ellipse(d.x + 10 * d.s, d.y - 5 * d.s, 12 * d.s, 8 * d.s, 0, 0, 7); ctx.fill();
+      cx.fillStyle = C.soft;
+      cx.fillRect(x + 4, y, 6, 2); cx.fillRect(x + 2, y + 2, 14, 2); cx.fillRect(x, y + 4, 18, 2);
     } else {
-      ctx.fillStyle = C.accent; const s = 6 * d.s;
-      ctx.fillRect(d.x - s / 2, d.y - s * 1.5, s, s * 3); ctx.fillRect(d.x - s * 1.5, d.y - s / 2, s * 3, s);
+      cx.fillStyle = C.accent; cx.globalAlpha = C.dark ? 0.45 : 0.55;
+      cx.fillRect(x + 1, y, 1, 3); cx.fillRect(x, y + 1, 3, 1); cx.globalAlpha = 1;
     }
   });
-  ctx.globalAlpha = 1;
 
-  // ground
-  ctx.strokeStyle = C.muted; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(0, GROUND + 0.5); ctx.lineTo(G.W, GROUND + 0.5); ctx.stroke();
-  ctx.strokeStyle = C.border; ctx.lineWidth = 2;
-  for (let x = -G.groundOff; x < G.W; x += 24) { ctx.beginPath(); ctx.moveTo(x, GROUND + 9); ctx.lineTo(x + 8, GROUND + 9); ctx.stroke(); }
-  for (let x = -G.groundOff * 1.0 + 13; x < G.W; x += 48) { ctx.beginPath(); ctx.moveTo(x, GROUND + 18); ctx.lineTo(x + 4, GROUND + 18); ctx.stroke(); }
+  // ground: a solid line with scrolling pebbles
+  const gy = P(GROUND);
+  cx.fillStyle = C.muted; cx.fillRect(0, gy, lw, 1);
+  const off = P(G.groundOff);
+  cx.fillStyle = C.border;
+  for (let x = -off; x < lw; x += 12) { cx.fillRect(x, gy + 4, 3, 1); cx.fillRect(x + 7, gy + 8, 1, 1); }
 
-  G.obs.forEach((o) => drawObstacle(ctx, o, C));
-  drawCat(ctx, C, now);
+  G.obs.forEach((o) => cx.drawImage(o.img, P(o.x), P(o.y)));
 
-  // HUD
-  ctx.textBaseline = "top"; ctx.textAlign = "right";
+  // the cat
+  const duck = gameDucking() && G.onGround;
+  const img = G.state === "over" ? sp.jump : !G.onGround ? sp.jump : duck ? sp.duck : G.state === "play" ? sp.run[Math.floor(G.dist / 26) % 3] : sp.run[1];
+  const catY = gy - 23 + P(G.y);
+  cx.drawImage(img, P(CAT_X), catY);
+  if (G.state === "over") { // dizzy stars
+    cx.fillStyle = C.accent; const sx = P(CAT_X) + 30, sy = catY + (duck ? 6 : 0);
+    [[0, 0], [4, 3]].forEach(([a, b]) => { cx.fillRect(sx + a, sy + b, 1, 3); cx.fillRect(sx + a - 1, sy + b + 1, 3, 1); });
+  }
+
+  // score in the pixel font
   const flash = now < G.flashUntil && Math.floor(now / 150) % 2 === 0;
-  ctx.font = '700 15px "Inter", system-ui, sans-serif';
-  ctx.fillStyle = flash ? C.accent : C.text;
-  ctx.fillText(String(G.score).padStart(5, "0"), G.W - 12, 12);
-  ctx.font = '600 11px "Inter", system-ui, sans-serif'; ctx.fillStyle = C.muted;
-  ctx.fillText("BEST " + String(G.best).padStart(5, "0"), G.W - 12, 32);
+  const sc = String(G.score).padStart(5, "0"), bs = "BEST " + String(G.best).padStart(5, "0");
+  pixelText(cx, sc, lw - 6 - sc.length * 4, 5, flash ? C.accent : C.text);
+  pixelText(cx, bs, lw - 6 - bs.length * 4, 12, C.muted);
+
+  // scale up crisp
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(G.lo, 0, 0, lw * G.scale * PX, lh * G.scale * PX);
 
   if (G.state !== "play") {
-    ctx.textAlign = "center"; ctx.fillStyle = C.text;
+    ctx.setTransform(G.scale, 0, 0, G.scale, 0, 0);
+    ctx.textBaseline = "top"; ctx.textAlign = "center";
     const mid = G.W / 2;
-    if (G.state === "over") {
-      ctx.font = '800 22px "Inter", system-ui, sans-serif'; ctx.fillStyle = C.accent;
-      ctx.fillText(G.newBest ? "New best score!" : "Hmph. Game over", mid, 44);
-      ctx.font = '500 13px "Inter", system-ui, sans-serif'; ctx.fillStyle = C.text;
-      ctx.fillText("Score " + G.score + "  ·  tap or press Space to try again", mid, 76);
-    } else {
-      ctx.font = '800 22px "Inter", system-ui, sans-serif'; ctx.fillStyle = C.accent;
-      ctx.fillText(G.state === "paused" ? "Paused" : "Grumpy Cat Run", mid, 44);
-      ctx.font = '500 13px "Inter", system-ui, sans-serif'; ctx.fillStyle = C.text;
-      ctx.fillText(G.state === "paused" ? "Tap or press Space to keep going" : "Tap or press Space to start", mid, 76);
-    }
-  }
-}
-
-function drawCat(ctx, C, now) {
-  const duck = gameDucking() && G.onGround, run = G.state === "play";
-  const fur = "#55515c", line = "#2b2733";
-  const baseY = GROUND + G.y;
-  const step = run && G.onGround ? Math.floor(G.dist / 22) % 2 : 0;
-  const bob = run && G.onGround && !duck ? (step ? -1 : 0) : 0;
-  ctx.lineJoin = "round"; ctx.lineCap = "round";
-
-  const bodyCx = CAT_X + (duck ? 22 : 20), bodyCy = baseY - (duck ? 9 : 15) + bob, rx = duck ? 22 : 18, ry = duck ? 8 : 10;
-  // tail
-  ctx.strokeStyle = line; ctx.lineWidth = 6;
-  const tail = () => { ctx.beginPath(); ctx.moveTo(bodyCx - rx + 3, bodyCy - 2); ctx.quadraticCurveTo(bodyCx - rx - 10, bodyCy - (duck ? 4 : 10) - (step ? 3 : 0), bodyCx - rx - 6, bodyCy - (duck ? 12 : 22)); ctx.stroke(); };
-  tail(); ctx.strokeStyle = fur; ctx.lineWidth = 3.5; tail();
-  // legs
-  const legs = duck ? [6, 32] : [4, 14, 26, 34];
-  legs.forEach((lx, i) => {
-    let off = 0;
-    if (run && G.onGround) off = ((i + step) % 2 ? 4 : -3);
-    if (!G.onGround) off = i < 2 ? -5 : 5;
-    const x0 = CAT_X + lx + 2, y0 = bodyCy + ry - 3, y1 = baseY - 1;
-    ctx.strokeStyle = line; ctx.lineWidth = 5.5; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + off, G.onGround ? y1 : y1 - 4); ctx.stroke();
-    ctx.strokeStyle = fur; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + off, G.onGround ? y1 : y1 - 4); ctx.stroke();
-  });
-  // body
-  ctx.fillStyle = fur; ctx.strokeStyle = line; ctx.lineWidth = 1.6;
-  ctx.beginPath(); ctx.ellipse(bodyCx, bodyCy, rx, ry, 0, 0, 7); ctx.fill(); ctx.stroke();
-  // head: the same grumpy cat face as the update notice
-  const hs = duck ? 28 : 32;
-  const hx = duck ? CAT_X + 30 : CAT_X + 22, hy = duck ? baseY - 30 : baseY - 46 + bob;
-  if (G.catImg.complete && G.catImg.naturalWidth) ctx.drawImage(G.catImg, hx, hy, hs, hs);
-  else { ctx.fillStyle = fur; ctx.beginPath(); ctx.arc(hx + hs / 2, hy + hs / 2, hs / 2.3, 0, 7); ctx.fill(); }
-  // dizzy marks when caught
-  if (G.state === "over") {
-    ctx.strokeStyle = C.accent; ctx.lineWidth = 1.8;
-    [[hx + hs - 2, hy + 2], [hx + hs + 5, hy + 9]].forEach(([x, y]) => { ctx.beginPath(); ctx.moveTo(x - 3, y - 3); ctx.lineTo(x + 3, y + 3); ctx.moveTo(x + 3, y - 3); ctx.lineTo(x - 3, y + 3); ctx.stroke(); });
-  }
-}
-
-const BOOK_COLORS = ["#ff5a5f", "#5aa9e6", "#f4b942", "#7bc47f"];
-function drawObstacle(ctx, o, C) {
-  const line = C.dark ? "#1b1a19" : "#4a3b3b";
-  ctx.lineWidth = 1.4; ctx.strokeStyle = line; ctx.lineJoin = "round";
-  if (o.kind === "pill") {
-    // orange pharmacy bottle with a white cap and label
-    rr(ctx, o.x, o.y + 7, o.w, o.h - 7, 3); ctx.fillStyle = "#f59e3b"; ctx.globalAlpha = 0.95; ctx.fill(); ctx.globalAlpha = 1; ctx.stroke();
-    rr(ctx, o.x - 1.5, o.y, o.w + 3, 8, 2); ctx.fillStyle = "#fffaf5"; ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#fffaf5"; ctx.fillRect(o.x + 2, o.y + o.h * 0.45, o.w - 4, o.h * 0.3);
-    ctx.fillStyle = C.accent; ctx.fillRect(o.x + o.w / 2 - 1, o.y + o.h * 0.48, 2, o.h * 0.24); ctx.fillRect(o.x + o.w / 2 - 4, o.y + o.h * 0.6 - 1, 8, 2);
-  } else if (o.kind === "books") {
-    for (let i = 0; i < o.n; i++) {
-      const y = o.y + o.h - (i + 1) * 11, shift = i % 2 ? 3 : 0;
-      rr(ctx, o.x + shift, y, o.w - 3, 10.5, 2); ctx.fillStyle = BOOK_COLORS[o.hues[i]]; ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#fffaf5"; ctx.fillRect(o.x + shift + o.w - 9, y + 2, 4, 6.5);
-      ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fillRect(o.x + shift + 5, y + 4.5, 12, 1.5);
-    }
-  } else if (o.kind === "pills") {
-    for (let i = 0; i < o.n; i++) {
-      const x = o.x + 1 + i * 16, cx = x + 7;
-      ctx.save(); ctx.translate(cx, o.y + 11); ctx.rotate(i % 2 ? 0.25 : -0.25);
-      rr(ctx, -6, -11, 12, 22, 6); ctx.fillStyle = "#fffaf5"; ctx.fill();
-      ctx.save(); ctx.clip(); ctx.fillStyle = i % 2 ? "#5aa9e6" : C.accent; ctx.fillRect(-6, -11, 12, 11); ctx.restore();
-      rr(ctx, -6, -11, 12, 22, 6); ctx.stroke(); ctx.restore();
-    }
-  } else if (o.kind === "syringe") {
-    const y = o.y + o.h / 2;
-    ctx.strokeStyle = line; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(o.x, y); ctx.lineTo(o.x + 9, y); ctx.stroke(); // needle
-    rr(ctx, o.x + 9, y - 5, 24, 10, 2); ctx.fillStyle = C.dark ? "#cfe8f7" : "#e6f4fd"; ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#5aa9e6"; ctx.fillRect(o.x + 10, y - 4, 11, 8);
-    ctx.strokeStyle = line; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(o.x + 14 + k * 5, y - 5); ctx.lineTo(o.x + 14 + k * 5, y - 1); ctx.stroke(); }
-    ctx.fillStyle = C.accent; ctx.fillRect(o.x + 33, y - 7, 3, 14); // flange
-    ctx.fillStyle = line; ctx.fillRect(o.x + 36, y - 1.2, 7, 2.4); rr(ctx, o.x + 43, y - 4, 3, 8, 1); ctx.fill();
+    const title = G.state === "over" ? (G.newBest ? "New best score!" : "Hmph. Game over") : G.state === "paused" ? "Paused" : "Grumpy Cat Run";
+    const sub = G.state === "over" ? "Score " + G.score + "  ·  tap or press Space to try again" : G.state === "paused" ? "Tap or press Space to keep going" : "Tap or press Space to start";
+    ctx.font = '800 22px "Inter", system-ui, sans-serif'; ctx.fillStyle = C.accent; ctx.fillText(title, mid, 44);
+    ctx.font = '500 13px "Inter", system-ui, sans-serif'; ctx.fillStyle = C.text; ctx.fillText(sub, mid, 76);
   }
 }
