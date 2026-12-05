@@ -1318,3 +1318,36 @@ function showDataModal() {
     $("#no").onclick = () => { $("#msg").textContent = ""; };
   };
 }
+
+
+// ---------- HOW TO USE · FAQ · PRIVACY · TERMS ----------
+const INFO = {
+  how: ["How to use", `<ul>
+    <li><b>Pick a subject</b> on the home page. Each subject keeps its own progress.</li>
+    <li><b>Practice mode</b> shows the answer and rationale right after each pick. <b>Timed mode</b> shows results only at the end.</li>
+    <li><b>Timers:</b> set a per-question timer and/or a whole-exam timer in Session settings. Results show your time taken.</li>
+    <li><b>Mock exam:</b> a random timed mix across topics (default 100 items in 1 hour) with per-topic results. Your last 10 scores are saved.</li>
+    <li><b>Past exams</b> are grouped by Quiz 1, 2 and 3. <b>Study by topic</b> groups questions by concept.</li>
+    <li><b>✨ AI-generated high-yield sets</b> are new practice items based on frequent past-exam topics. Treat them as extra practice.</li>
+    <li><b>⋮ menus:</b> 📖 Review answers, or Reset progress. Each question's ⋮ lets you edit it or restore the original.</li>
+    <li><b>Bookmarks:</b> save a question to revisit later (key S).</li>
+    <li><b>Smart review</b> brings back missed items on a 1, 3, 7, 14 day schedule. <b>Flashcards</b> are quick recall drills. <b>Accuracy by topic</b> shows your weakest topics first.</li>
+    <li><b>Daily goal and streak:</b> answer your daily target to keep the streak going.</li>
+    <li><b>Header buttons:</b> 🔔 sound, ☾ dark mode, 💾 saved data (backup/import), ⬇ Install app for offline use, 😾 Take a Break mini game.</li>
+  </ul>`],
+  faq: ["FAQ", `<p class="big">Why make this?</p><p>Made solely for my learning.</p>`],
+  privacy: ["Privacy", `<p>Rest assured, your data is saved on your device and I don't have access to your progress.</p>`],
+  terms: ["Terms", `<p class="big">USE AT YOUR OWN RISK. DO NOT BLAME ME :))</p>`],
+};
+function showInfo(key) {
+  const [title, body] = INFO[key];
+  const d = document.createElement("div");
+  d.id = "modal";
+  d.innerHTML = `<div class="card info"><h3>${title}</h3>${body}<div class="row"><span class="spacer"></span><button id="close">Close</button></div></div>`;
+  document.body.append(d);
+  d.onclick = (e) => { if (e.target === d) d.remove(); };
+  $("#close").onclick = () => d.remove();
+  $("#close").focus({ preventScroll: true });
+  d.querySelector(".card").scrollTop = 0;
+}
+document.querySelectorAll(".infolinks button").forEach((b) => (b.onclick = () => showInfo(b.dataset.info)));

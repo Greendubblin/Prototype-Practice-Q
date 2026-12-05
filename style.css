@@ -437,3 +437,14 @@ body:has(.game-page) .about { display: none; }
   .game-help .g-keys { display: none; }
   .game-help .g-touch { display: inline; }
 }
+
+/* HOW TO USE · FAQ · PRIVACY · TERMS row above About */
+.infolinks { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px; margin: 0 auto 18px; }
+.infolinks span { color: var(--muted); }
+.infolinks button { background: none; border: 0; padding: 2px 0; margin: 0; box-shadow: none; color: var(--text); font-size: 0.8rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; cursor: pointer; min-height: 0; }
+.infolinks button:hover { color: var(--accent); background: none; }
+#modal .card.info { max-height: 85vh; overflow-y: auto; }
+.info h3 { color: var(--accent); text-transform: uppercase; letter-spacing: .1em; font-size: 0.95rem; }
+.info ul { margin: 8px 0 12px; padding-left: 20px; line-height: 1.6; }
+.info li { margin-bottom: 4px; }
+.info .big { font-weight: 700; font-size: 1.05rem; }
