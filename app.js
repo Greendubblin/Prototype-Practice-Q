@@ -306,6 +306,7 @@ function showDashboard(s) {
     </div>
     ${ses ? `<div class="card banner"><div><strong>Session in progress</strong><div class="muted">${esc(ses.label)} · question ${ses.index + 1} of ${ses.order.length}</div></div>
       <div class="row"><button class="primary" id="resume">Resume</button><button id="dismiss">Dismiss</button></div></div>` : ""}
+    ${goalCard()}
     ${mockCard(s)}
     ${toolsCard(s)}
     <div class="card">
@@ -363,6 +364,7 @@ function showDashboard(s) {
   if ($("#all-subj")) $("#all-subj").onclick = (e) => { e.preventDefault(); location.hash = ""; showHome(); };
   wireMock(s);
   wireTools(s, readPrefs);
+  $("#goalSel").onchange = () => { S.goal = +$("#goalSel").value; save(); showDashboard(s); };
   if (ses) {
     $("#resume").onclick = () => runSession(s);
     $("#dismiss").onclick = () => { S.session = null; save(); showDashboard(s); };
@@ -759,6 +761,45 @@ function topicBreakdown(rows) {
   </div>`;
 }
 
+// ---------- daily goal and streak ----------
+// S.daily["YYYY-MM-DD"] = questions answered that day (any subject, any mode,
+// flashcards included). A day counts toward the streak when it meets the goal.
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const goalOf = () => S.goal || 30;
+function countToday() { const k = dayKey(); (S.daily = S.daily || {})[k] = (S.daily[k] || 0) + 1; }
+function streakInfo() {
+  const daily = S.daily || {}, goal = goalOf(), d = new Date();
+  const met = (x) => (daily[dayKey(x)] || 0) >= goal;
+  let n = 0;
+  if (!met(d)) d.setDate(d.getDate() - 1); // today still in progress: count from yesterday
+  while (met(d)) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function goalCard() {
+  const daily = S.daily || {}, goal = goalOf(), today = daily[dayKey()] || 0, streak = streakInfo();
+  const left = Math.max(0, goal - today);
+  const mon = new Date(); mon.setHours(12, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+  const todayK = dayKey();
+  const week = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((name, i) => {
+    const x = new Date(mon); x.setDate(mon.getDate() + i);
+    const k = dayKey(x), c = daily[k] || 0;
+    return `<span class="wday ${c >= goal ? "met" : c ? "part" : ""} ${k === todayK ? "today" : ""}" title="${c} answered"><i>${c >= goal ? "✓" : ""}</i>${name}</span>`;
+  }).join("");
+  const msg = left ? (streak ? `${left} more to keep your ${streak}-day streak` : `${left} more to start a streak`) : "Goal met today. Nice work!";
+  return `
+    <div class="card goal">
+      <div class="goal-top">
+        <div><span class="plabel">Today's goal</span>
+          <div class="goal-num"><b>${today}</b> / ${goal} questions</div></div>
+        <div class="streak ${streak ? "" : "zero"}">🔥 ${streak}-day streak</div>
+      </div>
+      <span class="pbar"><i style="width:${Math.min(100, (today / goal) * 100)}%"></i></span>
+      <div class="goal-msg"><span class="muted small">${msg}</span>
+        <label class="small muted">Daily goal <select id="goalSel">${[10, 20, 30, 50, 75, 100, 150].concat([10, 20, 30, 50, 75, 100, 150].includes(goal) ? [] : [goal]).map((v) => `<option value="${v}" ${v === goal ? "selected" : ""}>${v}</option>`).join("")}</select></label></div>
+      <div class="week">${week}</div>
+    </div>`;
+}
+
 // ---------- answers, smart review (spaced repetition) ----------
 // Every graded answer goes through recordAnswer. A wrong answer (or "Didn't
 // know" on a flashcard) puts the question in smart review, due again in 1 day.
@@ -770,6 +811,7 @@ const SRS_DAYS = [1, 3, 7, 14];
 const srs = (sid) => ((S.srs = S.srs || {})[sid] = S.srs[sid] || {});
 function recordAnswer(sid, id, ok) {
   prog(sid)[id] = { ok, t: Date.now() };
+  countToday();
   srsResult(sid, id, ok);
 }
 function srsResult(sid, id, ok) {
@@ -958,6 +1000,7 @@ function flashMark(knew) {
   const f = flash, q = f.cards[f.i];
   (knew ? f.knew : f.missed).push(q);
   srsResult(f.s.id, q.id, knew);
+  countToday();
   save();
   if (knew) playCorrect();
   if (f.i + 1 < f.cards.length) { f.i++; f.shown = false; drawFlash(); window.scrollTo(0, 0); }
@@ -1151,7 +1194,7 @@ function showDataModal() {
   d.id = "modal";
   d.innerHTML = `<div class="card">
     <h3>Your saved data</h3>
-    <p class="muted">Your answers, bookmarks, mock exam scores, smart review schedule, settings, dark mode, sound setting and any session in progress are saved automatically in this browser only. Export a backup to move them to another device.</p>
+    <p class="muted">Your answers, bookmarks, mock exam scores, smart review schedule, daily goal and streak, settings, dark mode, sound setting and any session in progress are saved automatically in this browser only. Export a backup to move them to another device.</p>
     <div class="row">
       <button id="exp">Export backup</button>
       <label class="button">Import backup<input type="file" id="imp" accept=".json,application/json" hidden></label>

@@ -392,3 +392,23 @@ label.block select { width: 100%; }
 .fcmark button { min-width: 150px; font-weight: 700; }
 .fc-yes { background: var(--ok); border-color: var(--ok-b); color: var(--text); }
 .fc-no { background: var(--bad); border-color: var(--bad-b); color: var(--text); }
+
+/* daily goal and streak */
+.goal { border: 1.5px solid var(--accent); border-radius: 16px; }
+.goal .plabel { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.goal-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.goal-num { font-size: 1.05rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.goal-num b { font-size: 1.7rem; font-weight: 800; color: var(--text); }
+.streak { padding: 6px 12px; border-radius: 99px; background: var(--t3); color: var(--text); font-weight: 700; white-space: nowrap; }
+.streak.zero { background: var(--accent-soft); opacity: .85; }
+.goal .pbar { display: block; height: 8px; border-radius: 99px; background: var(--accent-soft); overflow: hidden; }
+.goal .pbar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width .3s ease; }
+.goal-msg { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.goal-msg select { padding: 3px 6px; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 12px; }
+.wday { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: .75rem; color: var(--muted); font-weight: 600; }
+.wday i { width: 30px; height: 30px; border-radius: 99px; border: 1.5px solid var(--border); background: var(--card); display: grid; place-items: center; font-style: normal; font-weight: 800; color: #fff; font-size: .85rem; }
+.wday.met i { background: var(--ok-b); border-color: var(--ok-b); }
+.wday.part i { background: var(--warn); border-color: var(--warn-b); }
+.wday.today { color: var(--accent); }
+.wday.today i { outline: 2px solid var(--accent); outline-offset: 2px; }
