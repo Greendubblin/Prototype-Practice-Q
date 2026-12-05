@@ -448,3 +448,17 @@ body:has(.game-page) .about { display: none; }
 .info ul { margin: 8px 0 12px; padding-left: 20px; line-height: 1.6; }
 .info li { margin-bottom: 4px; }
 .info .big { font-weight: 700; font-size: 1.05rem; }
+#modal .card.howcard { max-width: 720px; }
+.howgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0 14px; }
+.howsec { background: var(--sb); border: 1px solid var(--border); border-left: 4px solid var(--sbb); border-radius: 14px; padding: 12px 14px; }
+.howsec h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 0.95rem; }
+.howico { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--card); font-size: 0.95rem; }
+.howsec ul { list-style: none; margin: 0; padding: 0; }
+.howsec li { display: flex; flex-direction: column; padding: 6px 0; border-top: 1px dashed rgba(0,0,0,.08); line-height: 1.35; }
+.howsec li:first-child { border-top: 0; padding-top: 0; }
+.howsec li b { font-size: 0.9rem; }
+.howsec li span { color: var(--muted); font-size: 0.85rem; }
+.howwide { grid-column: 1 / -1; }
+.howchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.howchips span { background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; font-size: 0.85rem; font-weight: 500; }
+@media (max-width: 600px) { .howgrid { grid-template-columns: 1fr; } }
