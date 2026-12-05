@@ -234,6 +234,7 @@ function showHome() {
 // Groups past exams by quiz number ("Quiz 2 – February 5, 2025" shows as "2025" under "Quiz 2"),
 // dates newest first, undated sets last. Exams without a quiz number go in an
 // unnamed group (shown as a plain list) or, when other groups exist, in "Other".
+const isGen = (e) => /predicted set/i.test(e || "");
 function examGroups(exams) {
   const groups = new Map();
   for (const e of exams) {
@@ -254,8 +255,10 @@ function examGroups(exams) {
   }
   const byDate = (a, b) => isNaN(a.t) || isNaN(b.t) ? isNaN(a.t) - isNaN(b.t) : b.t - a.t;
   const named = [...groups.keys()].filter(Boolean).sort((a, b) => parseInt(a.replace(/\D/g, "")) - parseInt(b.replace(/\D/g, "")));
-  const out = named.map((name) => ({ name, items: groups.get(name).sort(byDate) }));
-  if (groups.has("")) out.push({ name: named.length ? "Other" : "", items: groups.get("").sort(byDate) });
+  // Generated "High-yield predicted set" cards (Lloyd asked for them, Dec 5) go first in their group.
+  const order = (a, b) => isGen(b.exam) - isGen(a.exam) || byDate(a, b);
+  const out = named.map((name) => ({ name, items: groups.get(name).sort(order) }));
+  if (groups.has("")) out.push({ name: named.length ? "Other" : "", items: groups.get("").sort(order) });
   return out;
 }
 
@@ -343,8 +346,8 @@ function showDashboard(s) {
     </div>
     ${exams.length ? `<h3>Past exams</h3>${examGroups(exams).map((g) => g.name
       ? `<details class="examgroup"><summary><span>${esc(g.name)}</span><span class="muted small">${g.items.length} exam${g.items.length === 1 ? "" : "s"} · ${g.items.reduce((n, it) => n + qs.filter((q) => q.exam === it.exam).length, 0)} questions</span></summary>
-          <div class="decks">${g.items.map((it) => pcard("exam:" + it.exam, g.name === "Other" ? "Past exam" : g.name, it.label, examQs(it.exam))).join("")}</div></details>`
-      : `<div class="decks">${g.items.map((it) => pcard("exam:" + it.exam, "Past exam", it.label, examQs(it.exam))).join("")}</div>`).join("")}` : ""}
+          <div class="decks">${g.items.map((it) => pcard("exam:" + it.exam, (g.name === "Other" ? "Past exam" : g.name) + (isGen(it.exam) ? " · AI-generated" : ""), it.label, examQs(it.exam))).join("")}</div></details>`
+      : `<div class="decks">${g.items.map((it) => pcard("exam:" + it.exam, isGen(it.exam) ? "AI-generated" : "Past exam", it.label, examQs(it.exam))).join("")}</div>`).join("")}` : ""}
     ${topics.length ? `<h3>Study by topic</h3><details class="examgroup"><summary><span>Topics</span><span class="muted small">${topics.length} topic${topics.length === 1 ? "" : "s"} · ${qs.filter((q) => q.topic).length} questions</span></summary>
       <div class="decks">${topics.map((t) => pcard("topic:" + t, "Topic", t, topicQs(t))).join("")}</div></details>` : ""}
   `;
@@ -475,7 +478,7 @@ function renderQuestion() {
     </div>
     <div class="card">
       <div class="qhead">
-        <span class="muted">Question ${ses.index + 1} of ${ses.order.length}${q.exam ? " · " + esc(q.exam) : ""}${q.topic ? " · " + esc(q.topic) : ""}</span>
+        <span class="muted">Question ${ses.index + 1} of ${ses.order.length}${q.exam ? " · " + esc(q.exam) : ""}${q.topic ? " · " + esc(q.topic) : ""}${q.generated ? " · ✨ AI-generated item, not from a past paper" : ""}</span>
         <span class="qtools">${edits(s.id)[id] ? `<span class="edited" title="You edited this question in this browser">✎ edited</span>` : ""}<button id="mark" class="star-btn" title="Bookmark (S)">${isMarked(s.id, id) ? "★" : "☆"}</button><button id="qmore" class="more" title="More options" aria-label="More options for this question">${KEBAB}</button></span>
       </div>
       <p class="qtext">${esc(q.q)}</p>
