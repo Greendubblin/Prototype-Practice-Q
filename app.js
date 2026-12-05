@@ -1356,7 +1356,7 @@ const INFO = {
     <section class="howsec howwide" style="--sb: var(--info); --sbb: var(--info-b)"><h4><span class="howico">✨</span>Extras</h4><div class="howchips"><span>🔔 Sound</span><span>☾ Dark mode</span><span>💾 Backup &amp; import</span><span>⬇ Install app (offline)</span><span>⟳ Update button (after Later)</span></div></section>
     <section class="howsec howwide" style="--sb: var(--t2); --sbb: var(--t2b)"><h4><span class="howico">😾</span>Take a Break games</h4><div class="howchips"><span>🐱 Grumpy Cat Run</span><span>🐟 Cat Catch</span><span>🃏 Memory Match (peek first)</span><span>🦠 Cell Pop (pop the viruses)</span><span>🔨 Whack-a-Germ</span><span>🌬 Breathing break</span></div><p class="muted small" style="margin:8px 0 0">Tap 😾 Take a Break at the top. Each game has a How to play guide, and best scores stay on this device.</p></section>
   </div>`],
-  faq: ["FAQ", `<p class="big">Why make this?</p><p>Made solely for my learning.</p>`],
+  faq: ["FAQ", `<p class="big">Why make this?</p><p>Made solely for my learning.</p><p class="big" style="margin-top:16px">How do updates work?</p><p><b>App on phone or tablet:</b> close and reopen the app, and an update notification should pop up.<br><b>Browser or PC:</b> just refresh the page.</p>`],
   privacy: ["Privacy", `<p>Rest assured, your data is saved on your device and I don't have access to your progress.</p>`],
   terms: ["Terms", `<p class="big">USE AT YOUR OWN RISK. DO NOT BLAME ME :))</p>`],
 };

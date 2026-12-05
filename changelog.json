@@ -2,6 +2,16 @@
   "_howto": "Add the newest version at the TOP. Each item: a category label and a short line. Keep it to a few bullets.",
   "versions": [
     {
+      "version": 57,
+      "date": "Dec 5, 2026",
+      "changes": [
+        {
+          "tag": "Help",
+          "text": "FAQ now explains how updates work"
+        }
+      ]
+    },
+    {
       "version": 56,
       "date": "Dec 5, 2026",
       "changes": [
