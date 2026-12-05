@@ -2,6 +2,28 @@
   "_howto": "Add the newest version at the TOP. Each item: a category label and a short line. Keep it to a few bullets.",
   "versions": [
     {
+      "version": 59,
+      "date": "Dec 5, 2026",
+      "changes": [
+        {
+          "tag": "New",
+          "text": "Home page is now Pick a Block, with Blocks 1–6"
+        },
+        {
+          "tag": "Block 4",
+          "text": "Cardiovascular and Hematology moved inside Block 4"
+        },
+        {
+          "tag": "Questions",
+          "text": "New Block exams category in Block 4: 189 past block exam questions (2022, 2023 and an undated set) with rationales"
+        },
+        {
+          "tag": "Coming soon",
+          "text": "Blocks 1, 2, 3, 5 and 6 show an Ongoing development page"
+        }
+      ]
+    },
+    {
       "version": 58,
       "date": "Dec 5, 2026",
       "changes": [

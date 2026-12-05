@@ -496,3 +496,14 @@ body:has(.game-page) .about { display: none; }
 .howchips { display: flex; flex-wrap: wrap; gap: 8px; }
 .howchips span { background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; font-size: 0.85rem; font-weight: 500; }
 @media (max-width: 600px) { .howgrid { grid-template-columns: 1fr; } }
+
+/* Pick a Block (v59) */
+.block-num { font-weight: 800; font-size: 1.6rem; color: var(--text, inherit); }
+.block-card.soon { opacity: .9; }
+.block-card.soon .subj-meta { margin-bottom: 0; }
+.blockcat { margin-top: 14px; }
+.blockcat .subjects { padding: 0 12px 12px; }
+.blockcat .subject { background: var(--card); }
+.ongoing { display: flex; justify-content: center; padding: 24px 16px; }
+.ongoing img { display: block; width: 100%; max-width: 620px; height: auto; border-radius: 18px; }
+[data-theme="dark"] .ongoing img { background: #fff8f3; padding: 12px; box-sizing: border-box; }

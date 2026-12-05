@@ -214,22 +214,23 @@ function route() {
   if (location.hash === "#game/run") { showGame(); return; }
   if (location.hash.startsWith("#game/")) { showMini(location.hash.slice(6)); return; }
   const s = subj(location.hash.slice(1));
+  const bm = /^#block(\d)$/.exec(location.hash);
   if (s) showDashboard(s);
+  else if (bm) showBlock(+bm[1]);
   else if (SUBJECTS.length === 1 && !location.hash) location.replace("#" + SUBJECTS[0].id);
   else showHome();
 }
 
-// ---------- home: list of subjects ----------
-function showHome() {
-  app().innerHTML = `
-    <div class="hero home-page">
-      <h2 class="big">Pick a subject</h2>
-      <div class="hero-sub">Choose what you want to study. Your progress is saved separately for each subject.</div>
-    </div>
-    <div class="subjects">` + SUBJECTS.map((s, i) => {
-      const p = prog(s.id), n = s.questions.length;
-      const done = s.questions.filter((q) => p[q.id]).length;
-      return `
+// ---------- home: pick a block (Lloyd, Dec 5) ----------
+// Blocks 1-6. Subjects belong to a block (s.block, default 4); subjects with a
+// `category` (e.g. "Block exams") are shown in a collapsible group on the block page.
+const BLOCKS = [1, 2, 3, 4, 5, 6];
+const blockOf = (s) => +(s.block || 4);
+const blockSubjects = (n) => SUBJECTS.filter((s) => blockOf(s) === n);
+function subjectCard(s, i) {
+  const p = prog(s.id), n = s.questions.length;
+  const done = s.questions.filter((q) => p[q.id]).length;
+  return `
       <a class="card subject tone${i % 4}" href="#${esc(s.id)}">
         <div class="subj-icon">${esc(s.icon || "📘")}</div>
         <div class="subj-body">
@@ -239,7 +240,55 @@ function showHome() {
           <div class="progress"><div style="width:${n ? (done / n) * 100 : 0}%"></div></div>
         </div>
       </a>`;
+}
+function showHome() {
+  app().innerHTML = `
+    <div class="hero home-page">
+      <h2 class="big">Pick a Block</h2>
+      <div class="hero-sub">Choose a block, then a subject. Your progress is saved separately for each subject.</div>
+    </div>
+    <div class="subjects blocks">` + BLOCKS.map((b, i) => {
+      const list = blockSubjects(b);
+      if (!list.length) return `
+      <a class="card subject block-card tone${i % 4} soon" href="#block${b}">
+        <div class="subj-icon block-num">${b}</div>
+        <div class="subj-body">
+          <h2>Block ${b}</h2>
+          <div class="muted">Ongoing development</div>
+          <div class="subj-meta"><span>Coming soon</span><span>🛠</span></div>
+        </div>
+      </a>`;
+      const qs = list.flatMap((s) => s.questions.map((q) => [s.id, q.id]));
+      const done = qs.filter(([sid, id]) => prog(sid)[id]).length, n = qs.length;
+      return `
+      <a class="card subject block-card tone${i % 4}" href="#block${b}">
+        <div class="subj-icon block-num">${b}</div>
+        <div class="subj-body">
+          <h2>Block ${b}</h2>
+          <div class="muted">${list.map((s) => esc(s.title)).join(" · ")}</div>
+          <div class="subj-meta"><span>${n} questions</span><span>${done ? pct(done, n) + " done" : "Not started"}</span></div>
+          <div class="progress"><div style="width:${n ? (done / n) * 100 : 0}%"></div></div>
+        </div>
+      </a>`;
     }).join("") + `</div>`;
+}
+function showBlock(b) {
+  const list = blockSubjects(b);
+  const back = `<a href="#" class="small switch" id="all-blocks">⇄ All blocks</a>`;
+  if (!list.length) {
+    app().innerHTML = `
+    <div class="hero home-page"><div class="title-row"><div><h2 class="big">Block ${b}</h2><div class="hero-sub">Ongoing development</div></div><div class="hero-actions">${back}</div></div></div>
+    <div class="card ongoing"><img src="ongoing-dev.png?v=59" alt="Sorry, still ongoing development" width="860" height="826"></div>`;
+  } else {
+    const main = list.filter((s) => !s.category), cats = uniq(list.filter((s) => s.category).map((s) => s.category));
+    app().innerHTML = `
+    <div class="hero home-page"><div class="title-row"><div><h2 class="big">Block ${b}</h2><div class="hero-sub">Pick a subject. Your progress is saved separately for each one.</div></div><div class="hero-actions">${back}</div></div></div>
+    ${main.length ? `<div class="subjects">${main.map(subjectCard).join("")}</div>` : ""}
+    ${cats.map((c) => { const ss = list.filter((s) => s.category === c); return `
+    <details class="examgroup blockcat" open><summary><span>${esc(c)}</span><span class="muted small">${ss.length} set${ss.length === 1 ? "" : "s"} · ${ss.reduce((n, s) => n + s.questions.length, 0)} questions</span></summary>
+      <div class="subjects">${ss.map((s, i) => subjectCard(s, i + main.length)).join("")}</div></details>`; }).join("")}`;
+  }
+  $("#all-blocks").onclick = (e) => { e.preventDefault(); location.hash = ""; showHome(); };
 }
 
 // ---------- subject dashboard ----------
@@ -250,7 +299,7 @@ const isGen = (e) => /predicted set/i.test(e || "");
 function examGroups(exams) {
   const groups = new Map();
   for (const e of exams) {
-    const m = /^(Quiz\s*\d+)\s*[–—-]\s*(.+)$/i.exec(e);
+    const m = /^(Quiz\s*\d+|Block Exam)\s*[–—-]\s*(.+)$/i.exec(e);
     const name = m ? m[1].replace(/\s+/, " ") : "";
     if (!groups.has(name)) groups.set(name, []);
     const rest = m ? m[2] : e, t = Date.parse(rest);
@@ -266,7 +315,7 @@ function examGroups(exams) {
     Object.values(same).filter((a) => a.length > 1).forEach((a) => a.sort((x, y) => x.t - y.t).forEach((it, i) => it.label += ` (${i + 1})`));
   }
   const byDate = (a, b) => isNaN(a.t) || isNaN(b.t) ? isNaN(a.t) - isNaN(b.t) : b.t - a.t;
-  const named = [...groups.keys()].filter(Boolean).sort((a, b) => parseInt(a.replace(/\D/g, "")) - parseInt(b.replace(/\D/g, "")));
+  const named = [...groups.keys()].filter(Boolean).sort((a, b) => (parseInt(a.replace(/\D/g, "")) || 0) - (parseInt(b.replace(/\D/g, "")) || 0));
   // Generated "High-yield predicted set" cards (Lloyd asked for them, Dec 5) go first in their group.
   const order = (a, b) => isGen(b.exam) - isGen(a.exam) || byDate(a, b);
   const out = named.map((name) => ({ name, items: groups.get(name).sort(order) }));
@@ -312,7 +361,7 @@ function showDashboard(s) {
     <div class="hero">
       <div class="title-row">
         <div><h2 class="big">${esc(s.icon || "")} ${esc(s.title)}</h2><div class="hero-sub">${esc(s.description || "")} · ${qs.length} questions</div></div>
-        <div class="hero-actions"><button class="more" id="subj-more" title="More options" aria-label="More options for this subject">${KEBAB}</button><a href="#" class="small switch" id="all-subj" ${SUBJECTS.length > 1 ? "" : "hidden"}>⇄ Switch subject</a></div>
+        <div class="hero-actions"><button class="more" id="subj-more" title="More options" aria-label="More options for this subject">${KEBAB}</button><a href="#block${blockOf(s)}" class="small switch" id="all-subj" ${SUBJECTS.length > 1 ? "" : "hidden"}>⇄ Block ${blockOf(s)}</a></div>
       </div>
       <div class="stats">
         <div class="stat"><span>Answered</span><b>${answered} / ${qs.length}</b></div>
@@ -378,7 +427,7 @@ function showDashboard(s) {
   });
   ["#shufQ", "#shufC", "#limit", "#timer", "#examCustom"].forEach((id) => $(id).onchange = readPrefs);
   $("#examTime").onchange = () => { $("#customWrap").hidden = $("#examTime").value !== "custom"; readPrefs(); };
-  if ($("#all-subj")) $("#all-subj").onclick = (e) => { e.preventDefault(); location.hash = ""; showHome(); };
+  if ($("#all-subj")) $("#all-subj").onclick = (e) => { e.preventDefault(); location.hash = "block" + blockOf(s); };
   wireMock(s);
   wireTools(s, readPrefs);
   $("#goalSel").onchange = () => { S.goal = +$("#goalSel").value; save(); showDashboard(s); };
@@ -1349,7 +1398,7 @@ function showDataModal() {
 // ---------- HOW TO USE · FAQ · PRIVACY · TERMS ----------
 const INFO = {
   how: ["How to use", `<div class="howgrid">
-    <section class="howsec" style="--sb: var(--t1); --sbb: var(--t1b)"><h4><span class="howico">🚀</span>Getting started</h4><ul><li><b>Pick a subject</b><span>each keeps its own progress</span></li><li><b>Practice mode</b><span>answer + rationale right away</span></li><li><b>Timed mode</b><span>results at the end</span></li><li><b>Timers</b><span>per question or whole exam, in Session settings</span></li></ul></section>
+    <section class="howsec" style="--sb: var(--t1); --sbb: var(--t1b)"><h4><span class="howico">🚀</span>Getting started</h4><ul><li><b>Pick a Block</b><span>Blocks 1–6; Block 4 is ready, others are in development</span></li><li><b>Pick a subject</b><span>Cardiovascular, Hematology, or Block exams; each keeps its own progress</span></li><li><b>Practice mode</b><span>answer + rationale right away</span></li><li><b>Timed mode</b><span>results at the end</span></li><li><b>Timers</b><span>per question or whole exam, in Session settings</span></li></ul></section>
     <section class="howsec" style="--sb: var(--t2); --sbb: var(--t2b)"><h4><span class="howico">📝</span>Ways to practice</h4><ul><li><b>Mock exam</b><span>random timed mix, per-topic results</span></li><li><b>Past exams</b><span>grouped by Quiz 1, 2, 3</span></li><li><b>Study by topic</b><span>questions grouped by concept</span></li><li><b>✨ AI-generated sets</b><span>extra high-yield practice</span></li></ul></section>
     <section class="howsec" style="--sb: var(--t4); --sbb: var(--t4b)"><h4><span class="howico">🧠</span>Study tools</h4><ul><li><b>Smart review</b><span>missed items return on 1, 3, 7, 14 days</span></li><li><b>Flashcards</b><span>quick recall drills</span></li><li><b>Bookmarks</b><span>save questions for later (key S)</span></li><li><b>⋮ menu</b><span>Review answers, Reset, Edit question</span></li></ul></section>
     <section class="howsec" style="--sb: var(--t3); --sbb: var(--t3b)"><h4><span class="howico">📈</span>Track progress</h4><ul><li><b>Accuracy by topic</b><span>weakest topics first</span></li><li><b>Daily goal</b><span>hit your target, keep the streak</span></li><li><b>Mock scores</b><span>your last 10 are saved</span></li></ul></section>
