@@ -2,6 +2,24 @@
   "_howto": "Add the newest version at the TOP. Each item: a category label and a short line. Keep it to a few bullets.",
   "versions": [
     {
+      "version": 56,
+      "date": "Dec 5, 2026",
+      "changes": [
+        {
+          "tag": "Games",
+          "text": "Memory Match shows all the cards for 4 seconds first, then flips them over"
+        },
+        {
+          "tag": "Games",
+          "text": "Cell Pop: now you pop the viruses and spare the red blood cells"
+        },
+        {
+          "tag": "Help",
+          "text": "How to use now covers the Take a Break games and the Update button"
+        }
+      ]
+    },
+    {
       "version": 55,
       "date": "Dec 5, 2026",
       "changes": [

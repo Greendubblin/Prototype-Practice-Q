@@ -8,7 +8,7 @@ let MG = null;
 const GAMES = [
   { id: "run", name: "Grumpy Cat Run", desc: "Jump over pill bottles and duck under syringes." },
   { id: "catch", name: "Cat Catch", desc: "Catch falling fish and dodge the pills." },
-  { id: "memory", name: "Memory Match", desc: "Flip cards to find all 8 pairs. Calm, about a minute." },
+  { id: "memory", name: "Memory Match", desc: "Peek at all the cards, then find the 8 pairs. Calm, about a minute." },
   { id: "cells", name: "Cell Pop", desc: "Pop the viruses before they float away. Spare the red blood cells." },
   { id: "whack", name: "Whack-a-Germ", desc: "Tap germs before they hide. 40-second rounds." },
   { id: "breathe", name: "Breathing break", desc: "A 1-minute guided breathing circle with a napping cat." },
@@ -114,7 +114,7 @@ function mgColors() {
 
 function drawMini(now) {
   const m = MG, C = m.C || (m.C = mgColors()), cx = m.lo.getContext("2d");
-  cx.globalAlpha = 1; cx.fillStyle = C.bg; cx.fillRect(0, 0, MW, MH);
+  cx.imageSmoothingEnabled = false; cx.globalAlpha = 1; cx.fillStyle = C.bg; cx.fillRect(0, 0, MW, MH);
   m.g.draw(m, cx, C, now);
   const ctx = m.ctx;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
@@ -163,7 +163,7 @@ function softTone(f, len = 0.6, vol = 0.05) {
 }
 
 // ----- pixel helpers and sprites -----
-Object.assign(FONT, { M: "101111111101101", O: "111101101101111", V: "101101101101010", I: "111010010010111", Z: "111001010100111" });
+Object.assign(FONT, { L: "100100100100111", K: "101101110101101", M: "101111111101101", O: "111101101101111", V: "101101101101010", I: "111010010010111", Z: "111001010100111" });
 function fromArt(rows, map = {}) {
   const h = rows.length, w = rows[0].length;
   return makeSprite(w + 2, h + 2, (set) => rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== ".") set(x + 1, y + 1, map[ch] || ch); })));
@@ -270,11 +270,11 @@ const MINI = {
 
   memory: {
     how: "Find all 8 matching pairs.", low: true, win: true,
-    guide: [["👆 Tap", "Tap a card to flip it"], ["🃏 Pair", "Flip two cards. Same picture? They stay up"], ["🔁", "Different? They flip back, so remember them"], ["🏆", "Fewest moves wins"]],
-    reset(m) { m.cards = shuffleArr([0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7]).map((v) => ({ v, open: false, done: false })); Object.assign(m, { pick: [], moves: 0, t: 0, wait: 0, score: 0 }); },
-    update(m, dt) { m.t += dt; if (m.wait > 0 && (m.wait -= dt) <= 0) { m.pick.forEach((c) => (c.open = false)); m.pick = []; } },
+    guide: [["👀 Look", "All cards show for 4 seconds at the start. Memorize them"], ["👆 Tap", "Then tap a card to flip it"], ["🃏 Pair", "Flip two cards. Same picture? They stay up"], ["🔁", "Different? They flip back, so remember them"], ["🏆", "Fewest moves wins"]],
+    reset(m) { m.cards = shuffleArr([0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7]).map((v) => ({ v, open: false, done: false })); Object.assign(m, { pick: [], moves: 0, t: 0, wait: 0, score: 0, peek: 4 }); },
+    update(m, dt) { if (m.peek > 0) { if ((m.peek -= dt) <= 0) { m.peek = 0; gameTone(440, 0.1, "triangle", 0.06); } return; } m.t += dt; if (m.wait > 0 && (m.wait -= dt) <= 0) { m.pick.forEach((c) => (c.open = false)); m.pick = []; } },
     tap(m, x, y) {
-      if (m.wait > 0) return;
+      if (m.wait > 0 || m.peek > 0) return;
       const col = Math.floor((x - 4) / 29), row = Math.floor((y - 16) / 33);
       if (col < 0 || col > 3 || row < 0 || row > 3 || (x - 4) % 29 > 26 || (y - 16) % 33 > 30) return;
       const c = m.cards[row * 4 + col];
@@ -292,7 +292,7 @@ const MINI = {
     draw(m, cx, C) {
       const sp = mgSprites();
       m.cards.forEach((c, i) => {
-        const x = 4 + (i % 4) * 29, y = 16 + Math.floor(i / 4) * 33, up = c.open || c.done;
+        const x = 4 + (i % 4) * 29, y = 16 + Math.floor(i / 4) * 33, up = c.open || c.done || m.peek > 0;
         cx.fillStyle = up ? (c.done ? C.soft : C.bg) : C.accent; cx.fillRect(x, y, 26, 30);
         cx.fillStyle = up ? C.accent : C.bg; // 1px frame or back pattern
         if (up) { cx.fillRect(x, y, 26, 1); cx.fillRect(x, y + 29, 26, 1); cx.fillRect(x, y, 1, 30); cx.fillRect(x + 25, y, 1, 30); }
@@ -300,7 +300,7 @@ const MINI = {
         cx.fillStyle = C.bg; [[x, y], [x + 25, y], [x, y + 29], [x + 25, y + 29]].forEach(([a, b]) => cx.fillRect(a, b, 1, 1));
         if (up) { const img = sp.icons[c.v], s = img.width > 12 ? 1.5 : 2, w = Math.round(img.width * s), h = Math.round(img.height * s); cx.drawImage(img, x + Math.round((26 - w) / 2), y + Math.round((30 - h) / 2), w, h); }
       });
-      pixelText(cx, "MOVES " + m.moves, 4, 5, C.text);
+      pixelText(cx, m.peek > 0 ? "LOOK " + Math.ceil(m.peek) : "MOVES " + m.moves, 4, 5, m.peek > 0 ? C.accent : C.text);
       const t = String(Math.floor(m.t)); pixelText(cx, t, MW - 4 - t.length * 4, 5, C.muted);
     },
   },
