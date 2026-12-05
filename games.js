@@ -9,7 +9,7 @@ const GAMES = [
   { id: "run", name: "Grumpy Cat Run", desc: "Jump over pill bottles and duck under syringes." },
   { id: "catch", name: "Cat Catch", desc: "Catch falling fish and dodge the pills." },
   { id: "memory", name: "Memory Match", desc: "Flip cards to find all 8 pairs. Calm, about a minute." },
-  { id: "cells", name: "Cell Pop", desc: "Pop red blood cells before they float away. Avoid viruses." },
+  { id: "cells", name: "Cell Pop", desc: "Pop the viruses before they float away. Spare the red blood cells." },
   { id: "whack", name: "Whack-a-Germ", desc: "Tap germs before they hide. 40-second rounds." },
   { id: "breathe", name: "Breathing break", desc: "A 1-minute guided breathing circle with a napping cat." },
 ];
@@ -30,7 +30,7 @@ function gameGuide(rows) {
 
 function showGameMenu() {
   const sp = mgSprites();
-  const icons = { run: catSprite("run", 0), catch: sp.fish, memory: sp.icons[0], cells: sp.rbc, whack: sp.germ, breathe: sp.sleep };
+  const icons = { run: catSprite("run", 0), catch: sp.fish, memory: sp.icons[0], cells: sp.virus, whack: sp.germ, breathe: sp.sleep };
   app().innerHTML = `<div class="game-page">
     <div class="game-top"><a class="button small" href="#">← Back</a><h2>Take a Break</h2></div>
     <p class="muted small gm-sub">Short games for a quick rest between questions.</p>
@@ -306,16 +306,16 @@ const MINI = {
   },
 
   cells: {
-    how: "Pop the red cells, not the viruses!",
-    guide: [["👆 Tap", "Tap red blood cells to pop them (+1)"], ["🦠 No!", "Tapping a green virus costs a life"], ["⬆ Miss", "A red cell floating off the top costs a life"], ["❤ ×3", "3 lives. It speeds up over time"]],
+    how: "Pop the viruses, spare the red cells!",
+    guide: [["👆 Tap", "Tap the green viruses to pop them (+1)"], ["🔴 No!", "Tapping a red blood cell costs a life"], ["⬆ Miss", "A virus floating off the top costs a life"], ["❤ ×3", "3 lives. It speeds up over time"]],
     reset(m) { Object.assign(m, { cells: [], fx: [], t: 0, spawn: 0.3, score: 0, lives: 3, hurt: 0 }); },
     update(m, dt) {
       m.t += dt; const lvl = Math.min(1, m.t / 80);
       if ((m.spawn -= dt) <= 0) {
-        m.cells.push({ x: 12 + Math.random() * (MW - 24), y: MH + 8, v: 16 + lvl * 32 + Math.random() * 8, ph: Math.random() * 6, bad: Math.random() < 0.25 + lvl * 0.12 });
+        m.cells.push({ x: 12 + Math.random() * (MW - 24), y: MH + 8, v: 16 + lvl * 32 + Math.random() * 8, ph: Math.random() * 6, bad: Math.random() < 0.72 - lvl * 0.12 });
         m.spawn = 1.1 - lvl * 0.6;
       }
-      m.cells = m.cells.filter((c) => { c.y -= c.v * dt; c.ph += dt * 2; if (c.y < -8) { if (!c.bad && m.state === "play") loseLife(m); return false; } return true; });
+      m.cells = m.cells.filter((c) => { c.y -= c.v * dt; c.ph += dt * 2; if (c.y < -8) { if (c.bad && m.state === "play") loseLife(m); return false; } return true; });
       stepFx(m, dt); m.hurt = Math.max(0, m.hurt - dt);
     },
     tap(m, x, y) {
@@ -324,8 +324,8 @@ const MINI = {
       if (!best) return;
       m.cells = m.cells.filter((c) => c !== best);
       const bx = best.x + Math.sin(best.ph) * 4;
-      if (best.bad) { burst(m, bx, best.y, "G"); loseLife(m); }
-      else { m.score++; burst(m, bx, best.y, "r"); gameTone(700 + Math.random() * 200, 0.07, "triangle", 0.07); }
+      if (!best.bad) { burst(m, bx, best.y, "r"); loseLife(m); }
+      else { m.score++; burst(m, bx, best.y, "G"); gameTone(700 + Math.random() * 200, 0.07, "triangle", 0.07); }
     },
     draw(m, cx, C, now) {
       const sp = mgSprites();
