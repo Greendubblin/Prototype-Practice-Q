@@ -40,3 +40,8 @@ To change the password, run the same command with the new one.
   image: "images/fig1.png"  // optional figure
 }
 ```
+
+## Installable app / offline
+- `manifest.webmanifest` + `sw.js` make the site installable (Add to Home Screen) and usable offline.
+- On every deploy, bump the `?v=` numbers in index.html **and** `VERSION` in sw.js to the same number. The new sw.js makes open copies show "New questions available, tap to refresh".
+- sw.js saves every `?v=` file listed in index.html, so new subject files are picked up automatically. It never touches localStorage (progress).

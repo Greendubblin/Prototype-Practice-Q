@@ -164,6 +164,7 @@ const uniq = (arr) => [...new Set(arr.filter(Boolean))];
 function applyTheme() {
   const dark = S.dark ?? matchMedia("(prefers-color-scheme: dark)").matches;
   document.documentElement.dataset.theme = dark ? "dark" : "light";
+  const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = dark ? "#262624" : "#fff8f3";
   const b = $("#theme"); if (b) b.innerHTML = dark ? '☀<span class="lbl"> Light</span>' : '☾<span class="lbl"> Dark</span>';
 }
 
@@ -173,6 +174,7 @@ async function start() {
   // Always open on the subject picker when there is more than one subject.
   if (SUBJECTS.length > 1 && location.hash) history.replaceState(null, "", location.pathname + location.search);
   load(); applyTheme();
+  setupApp();
   $("#lock").onclick = lockNow;
   $("#theme").onclick = () => { S.dark = document.documentElement.dataset.theme !== "dark"; save(); applyTheme(); };
   $("#data").onclick = showDataModal;
@@ -870,6 +872,39 @@ function wireTools(s, readPrefs) {
     newSession(s, st.due, "Smart review", Object.assign({}, readPrefs(), { mode: "practice", shufQ: true, limit: "all", timer: 0, examTime: 0, mock: false }));
   };
   $("#t-fc").onclick = () => pickFlashDeck(s);
+}
+// ---------- installable app + offline ----------
+// sw.js keeps a saved copy for offline use. When a newer version is downloaded,
+// show a tap-to-refresh notice. Progress lives in localStorage and is never touched.
+function setupApp() {
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    // Reload only when the student tapped "refresh" (not on the very first install).
+    let reloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (window.__swRefresh && !reloading) { reloading = true; location.reload(); } });
+    navigator.serviceWorker.register("sw.js", { scope: "./", updateViaCache: "none" }).then((reg) => {
+      const offer = (w) => { if (w && navigator.serviceWorker.controller) showUpdate(w); };
+      offer(reg.waiting);
+      reg.addEventListener("updatefound", () => {
+        const w = reg.installing;
+        w && w.addEventListener("statechange", () => { if (w.state === "installed") offer(w); });
+      });
+      // Check again when the app comes back to the foreground (phones keep it open for days).
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+    }).catch(() => {});
+  }
+  let deferred = null;
+  const btn = $("#install");
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; if (btn) btn.hidden = false; });
+  window.addEventListener("appinstalled", () => { deferred = null; if (btn) btn.hidden = true; });
+  if (btn) btn.onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null; btn.hidden = true; };
+}
+function showUpdate(worker) {
+  if ($("#update-toast")) return;
+  const t = document.createElement("button");
+  t.id = "update-toast"; t.type = "button";
+  t.innerHTML = "✨ New questions available, <b>tap to refresh</b>";
+  t.onclick = () => { t.disabled = true; t.textContent = "Updating…"; window.__swRefresh = true; worker.postMessage("skipWaiting"); };
+  document.body.append(t);
 }
 function toast(msg) {
   const old = $("#toast"); if (old) old.remove();
