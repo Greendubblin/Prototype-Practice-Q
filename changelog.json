@@ -2,6 +2,16 @@
   "_howto": "Add the newest version at the TOP. Each item: a category label and a short line. Keep it to a few bullets.",
   "versions": [
     {
+      "version": 60,
+      "date": "Dec 5, 2026",
+      "changes": [
+        {
+          "tag": "Design",
+          "text": "Ongoing development picture now sits right on the page background (no white box)"
+        }
+      ]
+    },
+    {
       "version": 59,
       "date": "Dec 5, 2026",
       "changes": [

@@ -1,10 +1,10 @@
 // Offline support. Keeps a saved copy of the site so it opens without signal.
 // Bump VERSION together with the ?v= numbers in index.html on every deploy.
 // This file never touches localStorage, so student progress is always kept.
-const VERSION = 59;
+const VERSION = 60;
 const CACHE = "quiz-v" + VERSION;
 const FONTS = "quiz-fonts";
-const SHELL = ["./", "manifest.webmanifest", "favicon-192.png", "icon-512.png", "ongoing-dev.png?v=59"];
+const SHELL = ["./", "manifest.webmanifest", "favicon-192.png", "icon-512.png", "ongoing-dev.png?v=60"];
 
 // Save the page plus every file it loads with ?v= (app, styles, icons and all subject files),
 // read straight from index.html so new subjects are picked up without editing this file.

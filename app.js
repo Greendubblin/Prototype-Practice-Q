@@ -278,7 +278,7 @@ function showBlock(b) {
   if (!list.length) {
     app().innerHTML = `
     <div class="hero home-page"><div class="title-row"><div><h2 class="big">Block ${b}</h2><div class="hero-sub">Ongoing development</div></div><div class="hero-actions">${back}</div></div></div>
-    <div class="card ongoing"><img src="ongoing-dev.png?v=59" alt="Sorry, still ongoing development" width="860" height="826"></div>`;
+    <div class="ongoing"><img src="ongoing-dev.png?v=60" alt="Sorry, still ongoing development" width="860" height="826"></div>`;
   } else {
     const main = list.filter((s) => !s.category), cats = uniq(list.filter((s) => s.category).map((s) => s.category));
     app().innerHTML = `

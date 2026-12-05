@@ -506,4 +506,3 @@ body:has(.game-page) .about { display: none; }
 .blockcat .subject { background: var(--card); }
 .ongoing { display: flex; justify-content: center; padding: 24px 16px; }
 .ongoing img { display: block; width: 100%; max-width: 620px; height: auto; border-radius: 18px; }
-[data-theme="dark"] .ongoing img { background: #fff8f3; padding: 12px; box-sizing: border-box; }
