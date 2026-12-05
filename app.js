@@ -901,11 +901,24 @@ function setupApp() {
   window.addEventListener("appinstalled", () => { deferred = null; if (btn) btn.hidden = true; });
   if (btn) btn.onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null; btn.hidden = true; };
 }
+const GRUMPY_CAT = '<svg class="cat" viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">' +
+  '<path d="M9 21 L8 6 Q8 4 10 5 L19 12 Q24 11 29 12 L38 5 Q40 4 40 6 L39 21 Q43 28 40 35 Q35 43 24 43 Q13 43 8 35 Q5 28 9 21 Z" fill="#55515c" stroke="#2b2733" stroke-width="2" stroke-linejoin="round"/>' +
+  '<path d="M11 9 L17 13 L12 16 Z M37 9 L31 13 L36 16 Z" fill="#3a3640"/>' +
+  '<ellipse cx="16.5" cy="26" rx="5" ry="3.6" fill="#fff" stroke="#2b2733" stroke-width="1.4"/>' +
+  '<ellipse cx="31.5" cy="26" rx="5" ry="3.6" fill="#fff" stroke="#2b2733" stroke-width="1.4"/>' +
+  '<circle cx="17.8" cy="27.2" r="1.9" fill="#1d1a22"/><circle cx="30.2" cy="27.2" r="1.9" fill="#1d1a22"/>' +
+  '<path d="M10.5 25.2 Q16 21 22 24.2 M37.5 25.2 Q32 21 26 24.2" fill="#55515c" stroke="#2b2733" stroke-width="2" stroke-linecap="round"/>' +
+  '<path d="M21 18.5 V21 M24 18 V20.8 M27 18.5 V21" stroke="#2b2733" stroke-width="1.3" stroke-linecap="round"/>' +
+  '<path d="M22.6 31.2 L25.4 31.2 L24 32.6 Z" fill="#2b2733"/>' +
+  '<path d="M20.5 36.2 Q24 33.2 27.5 36.2" fill="none" stroke="#2b2733" stroke-width="1.6" stroke-linecap="round"/>' +
+  '<ellipse cx="12" cy="32" rx="2.4" ry="1.5" fill="#f9a8b4" opacity=".9"/><ellipse cx="36" cy="32" rx="2.4" ry="1.5" fill="#f9a8b4" opacity=".9"/>' +
+  '<path d="M6 30 L1 29 M6 33 L1 34 M42 30 L47 29 M42 33 L47 34" stroke="#2b2733" stroke-width="1" stroke-linecap="round"/>' +
+  '</svg>';
 function showUpdate(worker) {
   if ($("#update-toast")) return;
   const t = document.createElement("button");
   t.id = "update-toast"; t.type = "button";
-  t.innerHTML = "✨ New questions available, <b>tap to refresh</b>";
+  t.innerHTML = GRUMPY_CAT + "<span>New update available, <b>tap to refresh</b></span>";
   t.onclick = () => { t.disabled = true; t.textContent = "Updating…"; window.__swRefresh = true; worker.postMessage("skipWaiting"); };
   document.body.append(t);
 }
